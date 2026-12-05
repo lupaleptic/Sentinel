@@ -341,8 +341,9 @@ function SignalChart({
     event.preventDefault();
     moveTo(keys[event.key]);
   };
-  // Keep the axis aligned with the plotted line, which the SVG letterboxes
-  // inside its 700x176 viewBox at some sizes.
+  // The viewBox is 700 wide and as tall as the plot's own shape, so the chart
+  // uses all the space it is given. Keep the axis aligned with the line.
+  const [viewHeight, setViewHeight] = useState(176);
   useLayoutEffect(() => {
     const chart = chartRef.current;
     const plot = chart?.querySelector<SVGSVGElement>('svg.momentum-plot');
@@ -350,15 +351,17 @@ function SignalChart({
     const place = () => {
       const w = plot.clientWidth, h = plot.clientHeight;
       if (!w || !h) return;
-      const scale = Math.min(w / 700, h / 176);
+      const vh = Math.round(Math.min(640, Math.max(176, (700 * h) / w)));
+      setViewHeight(vh);
+      const scale = Math.min(w / 700, h / vh);
       chart.style.setProperty("--axis-left", `${((w - 700 * scale) / 2 + 12 * scale).toFixed(1)}px`);
       chart.style.setProperty("--axis-width", `${(676 * scale).toFixed(1)}px`);
     };
     const observer = new ResizeObserver(place);
     observer.observe(plot);
-    place();
     return () => observer.disconnect();
   }, [ready]);
+  const bottom = viewHeight - 16;
   useLayoutEffect(() => {
     const chart = chartRef.current;
     const plot = chart?.querySelector<SVGSVGElement | HTMLDivElement>('svg.momentum-plot, .chart-empty');
@@ -371,7 +374,7 @@ function SignalChart({
       const bounds = plot.getBoundingClientRect();
       if (!plot.clientWidth || !plot.clientHeight || !bounds.width) return;
       const dashboardScale = bounds.width / plot.clientWidth;
-      const plotScale = Math.min(bounds.width / 700, bounds.height / 176);
+      const plotScale = Math.min(bounds.width / 700, bounds.height / (700 * plot.clientHeight / plot.clientWidth));
       const lineLeft = bounds.left + (bounds.width - 700 * plotScale) / 2 + 12 * plotScale;
       const contentLeft = summary.getBoundingClientRect().left + parseFloat(getComputedStyle(summary).paddingLeft) * dashboardScale;
       const inset = Math.min(Math.max(0, (lineLeft - contentLeft) / dashboardScale), Math.max(0, text.clientWidth - 310));
@@ -396,7 +399,8 @@ function SignalChart({
     const n = lines.ema.length, x = (i: number) => 12 + (i / Math.max(1, n - 1)) * 676;
     const all = [...lines.ema, ...lines.basis];
     const low = Math.min(...all), high = Math.max(...all), pad = (high - low) * 0.08 || Math.abs(high) * 0.001 || 1;
-    const y = (v: number) => 150 - ((v - (low - pad)) / (high - low + 2 * pad)) * 124;
+    const top = 18, base = bottom - 10;
+    const y = (v: number) => base - ((v - (low - pad)) / (high - low + 2 * pad)) * (base - top);
     const ema: [number, number][] = lines.ema.map((v, i) => [x(i), y(v)]);
     const basis: [number, number][] = lines.basis.map((v, i) => [x(i), y(v)]);
     const emaPath = smoothPath(ema), basisPath = smoothPath(basis);
@@ -411,8 +415,11 @@ function SignalChart({
       const edge = ema.map(([px, py], i): [number, number] => [px, py + (basis[i][1] - py) * t]);
       return `${smoothPath(edge)} L${smoothPath(reversedEma).slice(1)} Z`;
     });
-    return { ema, basis, emaPath, basisPath, gapPath, fade };
-  }, [lines]);
+    // The area under the EMA line, down to the baseline, carries the same
+    // colours and fades out towards the bottom.
+    const areaPath = `${emaPath} L${ema[n - 1][0]},${bottom} L${ema[0][0]},${bottom} Z`;
+    return { ema, basis, emaPath, basisPath, gapPath, fade, areaPath, top: Math.min(...ema.map((p) => p[1])) };
+  }, [lines, bottom]);
   const emaPoints = geometry?.ema ?? [], basisPoints = geometry?.basis ?? [];
   return (
     <section
@@ -436,7 +443,7 @@ function SignalChart({
       {ready ? (
         <svg
           ref={plotRef}
-          viewBox="0 0 700 176"
+          viewBox={`0 0 700 ${viewHeight}`}
           role="img"
           aria-label="Recent EMA and Bollinger middle line, coloured by trend"
           aria-describedby="momentum-cursor-help"
@@ -457,11 +464,21 @@ function SignalChart({
                 ))}
               </linearGradient>
             )}
-            <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="700" height="176">
+            <linearGradient id={`${maskId}-fall`} gradientUnits="userSpaceOnUse" x1="0" y1={geometry?.top ?? 0} x2="0" y2={bottom}>
+              <stop offset="0" stopColor="#fff" stopOpacity={0.42} />
+              <stop offset="0.45" stopColor="#fff" stopOpacity={0.14} />
+              <stop offset="1" stopColor="#fff" stopOpacity={0} />
+            </linearGradient>
+            <mask id={`${maskId}-area`} maskUnits="userSpaceOnUse" x="0" y="0" width="700" height={viewHeight}>
+              <rect x="0" y="0" width="700" height={viewHeight} fill={`url(#${maskId}-fall)`} />
+            </mask>
+            <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="700" height={viewHeight}>
               {geometry?.fade.map((d, k) => <path key={k} d={d} fill="#fff" fillOpacity={0.1} />)}
             </mask>
           </defs>
-          <path d="M12 156H688" className="chart-grid" />
+          <path d={`M12 ${bottom}H688`} className="chart-grid" />
+          <path d={geometry?.areaPath} className="cross-area" mask={`url(#${maskId}-area)`}
+            style={gradientStops.length ? { fill: `url(#${gradientId})` } : undefined} />
           <path d={geometry?.gapPath} className="cross-gap" mask={`url(#${maskId})`}
             style={gradientStops.length ? { fill: `url(#${gradientId})` } : undefined} />
           <path d={geometry?.basisPath} className="cross-basis" />
@@ -469,14 +486,14 @@ function SignalChart({
           {basisPoints.length > 0 && <circle cx={basisPoints.at(-1)![0]} cy={basisPoints.at(-1)![1]} r="2.5" className="cross-basis-tip" />}
           {emaPoints.length > 0 && (
             <g className="signal-tip-pulse" style={lastColour ? { fill: lastColour } : undefined}>
-              <circle cx={emaPoints.at(-1)![0]} cy={emaPoints.at(-1)![1]} r="9" className="signal-tip-halo" />
-              <circle cx={emaPoints.at(-1)![0]} cy={emaPoints.at(-1)![1]} r="4" className="signal-tip" />
+              <circle cx={emaPoints.at(-1)![0]} cy={emaPoints.at(-1)![1]} r="13" className="signal-tip-halo" />
+              <circle cx={emaPoints.at(-1)![0]} cy={emaPoints.at(-1)![1]} r="5.5" className="signal-tip" />
             </g>
           )}
           {active && (
             <g className="chart-cursor" pointerEvents="none">
-              <line x1={xAt(active.index)} x2={xAt(active.index)} y1="20" y2="156" />
-              <circle cx={xAt(active.index)} cy={emaPoints[active.index]?.[1] ?? 88} r="4.5" />
+              <line x1={xAt(active.index)} x2={xAt(active.index)} y1="12" y2={bottom} />
+              <circle cx={xAt(active.index)} cy={emaPoints[active.index]?.[1] ?? bottom / 2} r="5.5" />
             </g>
           )}
         </svg>

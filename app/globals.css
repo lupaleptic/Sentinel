@@ -3620,3 +3620,25 @@ img {
 @media (max-width: 600px) {
   .overview-panel { --edge: 16px; }
 }
+
+/* Overview chart: big. It takes all the height the panel has left. */
+.cross-area { fill: var(--accent); }
+.cross-ema { stroke-width: 3; }
+.cross-basis { stroke-width: 1.4; }
+@media (min-width: 1081px) {
+  .overview-panel > .signal-chart { flex: 1 1 auto; min-height: 0; padding-top: 8px; padding-bottom: 14px; }
+  .overview-panel > .signal-chart > svg, .overview-panel > .signal-chart > .chart-empty { flex: 1 1 auto; height: auto; min-height: 220px; max-height: none; }
+  .overview-panel > .state-summary { padding-bottom: 4px; }
+}
+@media (max-width: 1080px) {
+  .overview-panel > .signal-chart > svg, .overview-panel > .signal-chart > .chart-empty { height: 340px; min-height: 340px; }
+}
+@media (max-width: 600px) {
+  .overview-panel > .signal-chart > svg, .overview-panel > .signal-chart > .chart-empty { height: 280px; min-height: 280px; }
+}
+.overview-panel > .signal-chart { position: relative; padding-inline: var(--edge); }
+.overview-panel > .signal-chart > svg { overflow: visible; }
+.overview-panel > .signal-chart > .chart-toolbar { position: absolute; top: 4px; right: var(--edge); z-index: 2; margin: 0; }
+@media (min-width: 1081px) {
+  .overview-panel > .signal-chart { padding-top: 0; }
+}
