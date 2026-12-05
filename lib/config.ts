@@ -79,41 +79,6 @@ export const TF_LABEL: Record<Timeframe, string> = {
   "12h": "12H",
   "1d": "1D",
 };
-export const MEMBERSHIP_PLANS = [
-  {
-    name: "Starter",
-    price: 10,
-    perks: [
-      { label: "5 futures markets" },
-      { label: "All timeframes", locked: true },
-      { label: "Social Pulse", locked: true },
-    ],
-  },
-  {
-    name: "Plus",
-    price: 49,
-    perks: [
-      { label: "20 futures markets" },
-      { label: "All timeframes" },
-      { label: "Social Pulse", locked: true },
-    ],
-  },
-  {
-    name: "Pro",
-    price: 79,
-    perks: [
-      { label: "All markets" },
-      { label: "All timeframes" },
-      { label: "Social Pulse" },
-    ],
-  },
-] as const;
-export const TIER_MARKET_LIMITS: Record<MembershipTier, number> = {
-  Starter: 5,
-  Plus: 20,
-  Pro: PAIRS.length,
-};
-
 export const INTERVAL_MS: Record<Timeframe, number> = {
   "1m": 60000,
   "5m": 300000,

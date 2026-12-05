@@ -51,21 +51,6 @@ export function readRecording(
   return { status: "ready", reference: r, ...metadata };
 }
 
-// A real observation wins over a recovered close from the same candle.
-// Across candles, always retain the most recent transition.
-export function preferredReference(
-  a: LiveReference | null | undefined,
-  b: LiveReference | null | undefined,
-): LiveReference | null {
-  if (!a) return b ?? null;
-  if (!b) return a;
-  if (a.candleOpenTime !== b.candleOpenTime)
-    return a.candleOpenTime > b.candleOpenTime ? a : b;
-  if (a.source === "candle-close" && b.source !== "candle-close") return b;
-  if (b.source === "candle-close" && a.source !== "candle-close") return a;
-  return a.recordedAt <= b.recordedAt ? a : b;
-}
-
 export function priceMovement(
   price: number,
   referencePrice: number,

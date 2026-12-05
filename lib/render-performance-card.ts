@@ -55,7 +55,8 @@ export async function renderPerformanceCard(snapshot: PerformanceSnapshot, usern
   }
   text(snapshot.ticker, 210.15, 312.53, 44.95, 690);
   for (const [value, offset] of [["/", 0], [" US", 9.23], ["D", 47.19], ["T", 63.22]] as const) text(value, 214.47 + offset, 345.64, 23.79, 200);
-  for (const [value, offset] of [["SP", 0], ["O", 30.37], ["T", 46.72]] as const) text(value, 90.28 + offset, 472.64, 23.79, 95);
+  // Market-type badge. Sentinel tracks USDT perpetual futures only.
+  text("PERP", 90.28, 472.64, 23.79, 95);
   const headlineX = negative ? 85.1 : 87.24;
   if (snapshot.timeframe === "1h") {
     // Keep the custom spacing in the original hourly headline.

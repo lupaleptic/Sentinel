@@ -1,4 +1,4 @@
--- v182: generated in Drizzle journal order. Apply to a NEW database only.
+-- Generated in Drizzle journal order (schema carried over from v182). Apply to a NEW database only.
 -- 0000_furry_black_bolt
 CREATE TABLE `live_references` (
 	`symbol` text NOT NULL,
