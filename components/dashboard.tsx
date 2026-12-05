@@ -15,10 +15,8 @@ import type { Candle } from "../lib/market-data";
 import { useMarketFeed } from "../hooks/use-market-feed";
 import { useAllMarketRecording } from "../hooks/use-all-market-recording";
 import { useDashboardFit } from "../hooks/use-dashboard-fit";
-import { useSocialFeed } from "../hooks/use-social-feed";
 import { Brand, Dialog, Icon } from "./primitives";
 import { RiskNotice } from "./risk-notice";
-import { SocialPulse } from "./social-pulse";
 import { LiveMovement } from "./live-movement";
 import { TrendHistory } from "./trend-history";
 import { TrendSummary } from "./trend-summary";
@@ -548,7 +546,6 @@ export default function Dashboard({
     return { symbol: sym, states: { ...states, [tf]: next }, candles: nextCandles };
   }), []);
   useAllMarketRecording();
-  const social = useSocialFeed(pair.ticker, catalog.access.social ? "Pro" : "Starter", sampleSocial);
   const state = feed.state;
   const stateClass =
     state === "UPTREND"
@@ -738,19 +735,6 @@ export default function Dashboard({
                       <h2 aria-live="polite">{stateLabel}</h2>
                       {feed.trendError && <button className="feed-error" onClick={feed.retryConfirmation}><Icon name="refresh" /><span>{feed.trendError}</span>Retry</button>}
                     </div>
-                    <LiveMovement
-                      historyAction={performance => <TrendHistory state={state} events={feed.events} performance={performance} onRefresh={feed.refreshHistory} recovered={feed.recoveredReading} />}
-                      sampledAt={feed.data?.fetchedAt}
-                      symbol={pair.symbol}
-                      accountName={accountName}
-                      recording={feed.recording}
-                      state={state}
-                      price={current?.close}
-                      now={feed.now}
-                      stale={feed.stale}
-                      transition={feed.transition}
-                      timeframe={timeframe}
-                    />
                     <TrendSummary selected={timeframe} state={state} stale={feed.stale}
                       series={timeframeStates.symbol === symbol ? timeframeStates.candles : {}}
                       closedAt={feed.closedAt} now={feed.now}
@@ -762,39 +746,23 @@ export default function Dashboard({
                     timeframe={timeframe}
                     series={timeframeStates.symbol === symbol ? timeframeStates.candles : {}}
                   />
-                </section>
-              </div>
-              {catalog.access.social ? (
-                <SocialPulse data={social.data} loading={social.loading} />
-              ) : (
-                <section
-                  className="social-pulse locked-pulse"
-                  aria-label="Social Pulse"
-                >
-                  <header>
-                    <h2>Social Pulse</h2>
-                  </header>
-                  <div className="locked-social">
-                    <div className="locked-symbol">
-                      <Icon name="lock" />
-                    </div>
-                    <div>
-                      <h3>A wider view of the market.</h3>
-                      <p>
-                        {STATIC_EDITION
-                          ? "Social activity and sentiment come with the full release."
-                          : "Explore social activity and sentiment alongside the signal."}
-                      </p>
-                    </div>
-                    <button
-                      className="secondary-button"
-                      onClick={() => selectTab("settings")}
-                    >
-                      {STATIC_EDITION ? "About the preview" : "Explore Pro"} <Icon name="arrow" />
-                    </button>
+                  <div className="performance-row">
+                      <LiveMovement
+                        historyAction={performance => <TrendHistory state={state} events={feed.events} performance={performance} onRefresh={feed.refreshHistory} recovered={feed.recoveredReading} />}
+                        sampledAt={feed.data?.fetchedAt}
+                        symbol={pair.symbol}
+                        accountName={accountName}
+                        recording={feed.recording}
+                        state={state}
+                        price={current?.close}
+                        now={feed.now}
+                        stale={feed.stale}
+                        transition={feed.transition}
+                        timeframe={timeframe}
+                      />
                   </div>
                 </section>
-              )}
+              </div>
             </div>
           </div>
           <footer className="workspace-footer">

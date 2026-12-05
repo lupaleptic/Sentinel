@@ -3665,3 +3665,18 @@ img {
 .state-summary > .trend-summary p { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 1rem; line-height: 1.4; color: #9a9a9a; }
 .state-summary > .trend-summary p > span:first-child { color: #f2f2f2; }
 .state-summary > .trend-summary { width: auto; }
+
+/* Price performance sits under the chart, lower right; the percentage is as
+   big as the direction word. */
+.performance-row { display: flex; justify-content: flex-end; padding: 0 var(--edge, 28px) 22px; }
+.performance-row > .live-movement {
+  display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; column-gap: 12px; row-gap: 4px;
+  justify-items: end; align-items: center; margin: 0; padding: 0; border: 0;
+}
+.performance-row .movement-actions { grid-column: 1; grid-row: 1; }
+.performance-row .movement-heading { grid-column: 2; grid-row: 1; justify-content: flex-end; gap: 8px; }
+.performance-row .movement-values { grid-column: 1 / -1; grid-row: 2; justify-content: flex-end; align-items: baseline; gap: 14px; margin: 0; }
+.performance-row .movement-percentage { font-size: clamp(1.75rem, 2.2vw, 2.5rem); line-height: 1.1; font-weight: 400; }
+.performance-row .movement-info { position: static; }
+@media (max-width: 1080px) { .performance-row .movement-percentage { font-size: 2rem; } }
+@media (max-width: 600px) { .performance-row { padding-bottom: 16px; } .performance-row .movement-percentage { font-size: 1.75rem; } }
