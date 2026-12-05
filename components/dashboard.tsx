@@ -16,6 +16,8 @@ import type { StrategyParameters } from "../lib/strategy-config";
 import type { Transition } from "../lib/market-data";
 import type { TrendEvent, TrendState } from "../lib/trend-engine";
 import { chartTimeline, stateName } from "../lib/chart-timeline";
+import { crossoverLines, smoothPath } from "../lib/crossover-lines";
+import type { Candle } from "../lib/market-data";
 import { useMarketFeed } from "../hooks/use-market-feed";
 import { useAllMarketRecording } from "../hooks/use-all-market-recording";
 import { useDashboardFit } from "../hooks/use-dashboard-fit";
@@ -246,6 +248,7 @@ function SignalChart({
   events,
   confirmedState,
   coverageFrom,
+  candles,
 }: {
   snapshot: Snapshot;
   loading: boolean;
@@ -257,19 +260,22 @@ function SignalChart({
   events: TrendEvent[];
   confirmedState: TrendState | null;
   coverageFrom: number | null;
+  candles: Candle[];
 }) {
   const chartRef = useRef<HTMLElement>(null);
   const plotRef = useRef<SVGSVGElement>(null);
-  const vals = snapshot.macdLine.slice(-60),
-    ready = snapshot.ready;
-  // Same as vals.length; read from the snapshot so the memo below does not depend on the local array.
-  const count = Math.min(60, snapshot.macdLine.length);
+  const { emaLength, bbLength } = useRuntime().strategy.parameters;
+  // EMA (solid) and the Bollinger middle line (dashed) for the last 60 candles.
+  const lines = useMemo(() => crossoverLines(candles, endTime, 60, emaLength, bbLength), [candles, endTime, emaLength, bbLength]);
+  const ready = snapshot.ready && lines !== null;
+  const count = lines?.ema.length ?? 0;
   const ticks = ready ? axisLabels(count, endTime, timeframe) : [];
   const timeline = useMemo(
     () => (ready ? chartTimeline(count, endTime, timeframe, forming, events, confirmedState, coverageFrom) : []),
     [ready, count, endTime, timeframe, forming, events, confirmedState, coverageFrom],
   );
-  const gradientId = `momentum-${useId().replace(/:/g, "")}`;
+  const uid = useId().replace(/:/g, "");
+  const gradientId = `trend-colour-${uid}`, hatchId = `trend-hatch-${uid}`, maskId = `trend-mask-${uid}`;
   // Colour the line by the confirmed state at each candle: red (down), blue
   // (no confirmed trend), green (up). Each change blends over two candles.
   const gradientStops = useMemo(() => {
@@ -294,7 +300,7 @@ function SignalChart({
   const [tip, setTip] = useState({ left: 0, nearRight: false });
   const tipLeft = tip.left;
   const active = cursor !== null && cursor < timeline.length ? timeline[cursor] : null;
-  const xAt = (i: number) => 12 + (i / Math.max(1, vals.length - 1)) * 676;
+  const xAt = (i: number) => 12 + (i / Math.max(1, count - 1)) * 676;
   const tooltipFormat = useMemo(
     () => new Intl.DateTimeFormat(undefined, timeframe === "1d" || timeframe === "12h"
       ? { weekday: "short", day: "numeric", month: "short", year: "numeric", ...(timeframe === "12h" ? { hour: "2-digit", minute: "2-digit", hourCycle: "h23" } : {}) }
@@ -315,19 +321,19 @@ function SignalChart({
     setTip({ left, nearRight: left > chart.offsetWidth - 110 });
   };
   const moveTo = (i: number | null) => {
-    if (i === null || !vals.length) { setCursor(null); return; }
-    const next = Math.max(0, Math.min(vals.length - 1, i));
+    if (i === null || !count) { setCursor(null); return; }
+    const next = Math.max(0, Math.min(count - 1, i));
     setCursor(next);
     placeTip(next);
   };
   const onPointer = (event: React.PointerEvent<SVGSVGElement>) => {
     const ctm = event.currentTarget.getScreenCTM();
-    if (!ctm || vals.length < 2) return;
+    if (!ctm || count < 2) return;
     const x = new DOMPoint(event.clientX, event.clientY).matrixTransform(ctm.inverse()).x;
-    moveTo(Math.round(((x - 12) / 676) * (vals.length - 1)));
+    moveTo(Math.round(((x - 12) / 676) * (count - 1)));
   };
   const onKey = (event: React.KeyboardEvent<SVGSVGElement>) => {
-    const last = vals.length - 1;
+    const last = count - 1;
     const keys: Record<string, number | null> = {
       ArrowLeft: (cursor ?? last + 1) - 1, ArrowRight: (cursor ?? last - 1) + 1, Home: 0, End: last, Escape: null,
     };
@@ -384,27 +390,35 @@ function SignalChart({
       summary.style.removeProperty('--direction-inset');
     };
   }, [ready]);
-  const max = Math.max(...vals.map(Math.abs), Number.EPSILON);
-  const points = vals
-    .map(
-      (v: number, i: number) =>
-        `${12 + (i / Math.max(1, vals.length - 1)) * 676},${88 - (v / max) * 62}`,
-    )
-    .join(" ");
+  // Both lines share one price scale, padded so neither touches the edges.
+  const all = lines ? [...lines.ema, ...lines.basis] : [0];
+  const low = Math.min(...all), high = Math.max(...all), pad = (high - low) * 0.08 || Math.abs(high) * 0.001 || 1;
+  const yAt = (v: number) => 150 - ((v - (low - pad)) / (high - low + 2 * pad)) * 124;
+  const emaPoints: [number, number][] = lines ? lines.ema.map((v, i) => [xAt(i), yAt(v)]) : [];
+  const basisPoints: [number, number][] = lines ? lines.basis.map((v, i) => [xAt(i), yAt(v)]) : [];
+  const emaPath = smoothPath(emaPoints), basisPath = smoothPath(basisPoints);
+  // The gap between the lines, hatched in the trend colour.
+  const gapPath = emaPoints.length ? `${emaPath} L${smoothPath([...basisPoints].reverse()).slice(1)} Z` : "";
   return (
     <section
       ref={chartRef}
       className={`signal-chart ${stale ? "is-stale" : ""}`}
-      aria-label="MACD line"
+      aria-label="EMA 5 and Bollinger middle line"
     >
       <header className="chart-toolbar">
+        <div className="chart-legend" aria-hidden="true">
+          <span className="legend-ema" style={lastColour ? { ["--legend" as string]: lastColour } : undefined}>EMA {emaLength}</span>
+          <span className="legend-basis">BB middle (SMA {bbLength})</span>
+        </div>
         <details className="chart-help">
           <summary aria-label="About direction">
             <Icon name="info" />
           </summary>
           <p>
-            The MACD line (EMA 5 minus EMA 24). Above 0 supports an uptrend, below 0 a downtrend.
-            The line can move while the candle is open; the trend updates after the candle closes.
+            The solid line is EMA {emaLength} and the dashed line is the Bollinger middle line (SMA {bbLength}) of close.
+            EMA above the middle line supports an uptrend, below it a downtrend; the MACD line must agree.
+            The colour shows the confirmed trend at each candle: red downtrend, blue no confirmed trend, green uptrend.
+            The last point can move while the candle is open; the trend updates after the candle closes.
           </p>
         </details>
       </header>
@@ -413,7 +427,7 @@ function SignalChart({
           ref={plotRef}
           viewBox="0 0 700 176"
           role="img"
-          aria-label="Recent MACD line"
+          aria-label="Recent EMA and Bollinger middle line, coloured by trend"
           aria-describedby="momentum-cursor-help"
           tabIndex={0}
           className="momentum-plot"
@@ -423,45 +437,43 @@ function SignalChart({
           onKeyDown={onKey}
           onBlur={() => moveTo(null)}
         >
-          <title>MACD line</title>
-          {gradientStops.length > 0 && (
-            <defs>
+          <title>EMA and Bollinger middle line</title>
+          <defs>
+            {gradientStops.length > 0 && (
               <linearGradient id={gradientId} gradientUnits="userSpaceOnUse" x1="12" y1="0" x2="688" y2="0">
                 {gradientStops.map((stop, k) => (
                   <stop key={k} offset={stop.offset} stopColor={stop.colour} />
                 ))}
               </linearGradient>
-            </defs>
+            )}
+            <pattern id={hatchId} patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)">
+              <line x1="0" y1="0" x2="0" y2="5" stroke="#fff" strokeWidth="1.1" />
+            </pattern>
+            <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="700" height="176">
+              <rect x="0" y="0" width="700" height="176" fill={`url(#${hatchId})`} />
+            </mask>
+          </defs>
+          <path d="M12 156H688" className="chart-grid" />
+          <path d={gapPath} className="cross-gap" mask={`url(#${maskId})`}
+            style={gradientStops.length ? { fill: `url(#${gradientId})` } : undefined} />
+          <path d={basisPath} className="cross-basis" />
+          <path d={emaPath} className="cross-ema" style={gradientStops.length ? { stroke: `url(#${gradientId})` } : undefined} />
+          {basisPoints.length > 0 && <circle cx={basisPoints.at(-1)![0]} cy={basisPoints.at(-1)![1]} r="2.5" className="cross-basis-tip" />}
+          {emaPoints.length > 0 && (
+            <circle cx={emaPoints.at(-1)![0]} cy={emaPoints.at(-1)![1]} r="4" className="signal-tip"
+              style={lastColour ? { fill: lastColour } : undefined} />
           )}
-          <path d="M12 26H688M12 150H688" className="chart-grid" />
-          <path d="M12 88H688" className="zero-line" />
-          {timeline.filter(p => p.change).map(p => (
-            <line key={`m${p.index}`} x1={xAt(p.index)} x2={xAt(p.index)} y1="26" y2="150"
-              className={`change-rule is-${stateClass(p.change!.state)}`} />
-          ))}
-          <polyline points={points} className="signal-line" style={gradientStops.length ? { stroke: `url(#${gradientId})` } : undefined} />
-          {timeline.filter(p => p.change).map(p => (
-            <circle key={`c${p.index}`} cx={xAt(p.index)} cy={88 - (vals[p.index] / max) * 62} r="4"
-              className={`change-dot is-${stateClass(p.change!.state)}`} />
-          ))}
-          <circle
-            cx="688"
-            cy={88 - ((vals.at(-1) ?? 0) / max) * 62}
-            r="3"
-            className="signal-tip"
-            style={lastColour ? { fill: lastColour } : undefined}
-          />
           {active && (
             <g className="chart-cursor" pointerEvents="none">
               <line x1={xAt(active.index)} x2={xAt(active.index)} y1="20" y2="156" />
-              <circle cx={xAt(active.index)} cy={88 - (vals[active.index] / max) * 62} r="4.5" />
+              <circle cx={xAt(active.index)} cy={emaPoints[active.index]?.[1] ?? 88} r="4.5" />
             </g>
           )}
         </svg>
       ) : (
         <div className="chart-empty">
           <div className="chart-zero" />
-          <span>{loading ? "Loading MACD line…" : "MACD line unavailable"}</span>
+          <span>{loading ? "Loading chart…" : "Chart unavailable"}</span>
         </div>
       )}
       <p id="momentum-cursor-help" className="sr-only">
@@ -999,6 +1011,7 @@ export default function Dashboard({
                     events={feed.events}
                     confirmedState={feed.confirmedState}
                     coverageFrom={feed.coverageFrom}
+                    candles={feed.data?.candles ?? []}
                   />
                 </section>
               </div>

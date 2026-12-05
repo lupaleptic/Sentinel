@@ -1295,7 +1295,6 @@ img {
   justify-content: space-between;
   margin-bottom: 8px;
 }
-.signal-chart .chart-toolbar { justify-content: flex-end; }
 .signal-chart h2 {
   font-size: 0.875rem;
   color: #ccc;
@@ -3538,18 +3537,22 @@ img {
   .chart-axis span:nth-child(4) { display: none; }
 }
 
-/* Momentum chart: confirmed-change markers, hover/keyboard cursor and tooltip. */
+/* Overview chart: EMA (solid, coloured by the confirmed trend), Bollinger
+   middle line (dashed), the hatched gap between them, cursor and tooltip. */
 .signal-chart { position: relative; }
 .momentum-plot { cursor: crosshair; touch-action: pan-y; outline: none; }
 .momentum-plot:focus-visible { outline: 1px solid rgba(var(--accent-rgb), 0.6); outline-offset: 4px; border-radius: 6px; }
-.change-rule { stroke-width: 1; stroke-dasharray: 2 4; opacity: 0.45; vector-effect: non-scaling-stroke; }
-.change-dot { stroke: var(--bg); stroke-width: 2; vector-effect: non-scaling-stroke; }
-.change-rule.is-up, .chart-tooltip .is-up { stroke: var(--green); color: var(--green); }
-.change-rule.is-down, .chart-tooltip .is-down { stroke: var(--red); color: var(--red); }
-.change-rule.is-neutral { stroke: var(--blue); }
-.change-dot.is-up { fill: var(--green); }
-.change-dot.is-down { fill: var(--red); }
-.change-dot.is-neutral { fill: var(--blue); }
+.cross-ema { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.cross-basis { fill: none; stroke: #8d8d8d; stroke-width: 1.2; stroke-dasharray: 3 4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.cross-basis-tip { fill: #8d8d8d; }
+.cross-gap { fill: var(--accent); opacity: 0.55; }
+.signal-chart .chart-toolbar { justify-content: space-between; }
+.chart-legend { display: flex; align-items: center; gap: 18px; font-size: 0.75rem; color: var(--muted); }
+.chart-legend span { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.chart-legend span::before { content: ""; width: 16px; height: 0; border-top: 2px solid var(--legend, var(--accent)); border-radius: 2px; }
+.chart-legend .legend-basis::before { border-top: 1.5px dashed #8d8d8d; }
+.chart-tooltip .is-up { color: var(--green); }
+.chart-tooltip .is-down { color: var(--red); }
 .chart-cursor line { stroke: #6a6a6a; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .chart-cursor circle { fill: var(--bg); stroke: var(--text); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .chart-tooltip {
