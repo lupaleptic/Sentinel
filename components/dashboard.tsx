@@ -421,10 +421,6 @@ function SignalChart({
       aria-label="EMA 5 and Bollinger middle line"
     >
       <header className="chart-toolbar">
-        <div className="chart-legend" aria-hidden="true">
-          <span className="legend-ema" style={lastColour ? { ["--legend" as string]: lastColour } : undefined}>EMA {emaLength}</span>
-          <span className="legend-basis">BB middle (SMA {bbLength})</span>
-        </div>
         <details className="chart-help">
           <summary aria-label="About direction">
             <Icon name="info" />

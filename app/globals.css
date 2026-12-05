@@ -3553,11 +3553,7 @@ img {
 @keyframes tip-fade { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 @keyframes tip-halo { 0% { opacity: 0.45; transform: scale(0.45); } 100% { opacity: 0; transform: scale(1.4); } }
 @media (prefers-reduced-motion: reduce) { .signal-tip-pulse .signal-tip, .signal-tip-pulse .signal-tip-halo { animation: none; } .signal-tip-pulse .signal-tip-halo { opacity: 0; } }
-.signal-chart .chart-toolbar { justify-content: space-between; }
-.chart-legend { display: flex; align-items: center; gap: 18px; font-size: 0.75rem; color: var(--muted); }
-.chart-legend span { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
-.chart-legend span::before { content: ""; width: 16px; height: 0; border-top: 2px solid var(--legend, var(--accent)); border-radius: 2px; }
-.chart-legend .legend-basis::before { border-top: 1.5px dashed #5a5a5a; }
+.signal-chart .chart-toolbar { justify-content: flex-end; }
 .chart-tooltip .is-up { color: var(--green); }
 .chart-tooltip .is-down { color: var(--red); }
 .chart-cursor line { stroke: #6a6a6a; stroke-width: 1; vector-effect: non-scaling-stroke; }
