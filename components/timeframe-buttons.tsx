@@ -4,7 +4,6 @@ import {
   STARTER_TIMEFRAMES,
   PLUS_PRO_TIMEFRAMES,
   TF_LABEL,
-  type MembershipTier,
   type Timeframe,
 } from "../lib/config";
 import { type IndicatorState } from "../lib/signals";
@@ -94,7 +93,6 @@ export function TimeframeButtons({
   selected,
   selectedState,
   loading,
-  tier,
   onSelect,
   onLocked,
   onState,
@@ -103,14 +101,13 @@ export function TimeframeButtons({
   selected: Timeframe;
   selectedState: IndicatorState;
   loading: boolean;
-  tier: MembershipTier;
   onSelect: (timeframe: Timeframe) => void;
   onLocked: () => void;
   /** Reports each timeframe's confirmed state (feeds the momentum scale). */
   onState?: StateReport;
 }) {
   const catalog=useRuntime();
-  function button(timeframe: Timeframe, paid: boolean) {
+  function button(timeframe: Timeframe) {
     const locked = !marketAllowed(catalog,symbol,timeframe);
     const props: ButtonProps = {
       timeframe,
@@ -146,7 +143,7 @@ export function TimeframeButtons({
         role="group"
         aria-label="Plus and Pro timeframes"
       >
-        {PLUS_PRO_TIMEFRAMES.map((tf) => button(tf, true))}
+        {PLUS_PRO_TIMEFRAMES.map((tf) => button(tf))}
       </div>
       <span className="timeframe-divider" aria-hidden="true" />
       <div
@@ -154,7 +151,7 @@ export function TimeframeButtons({
         role="group"
         aria-label="Timeframes included in all plans"
       >
-        {STARTER_TIMEFRAMES.map((tf) => button(tf, false))}
+        {STARTER_TIMEFRAMES.map((tf) => button(tf))}
       </div>
       {onState && <StateReports symbol={symbol} selected={selected} selectedState={selectedState} lockedKey={lockedKey} onState={onState} />}
     </div>

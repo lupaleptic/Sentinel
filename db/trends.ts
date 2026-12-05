@@ -3,7 +3,7 @@ import {publishedStrategy} from './admin-store';
 import {DEFAULT_VERSION, validateParameters, type StrategyConfig} from '../lib/strategy-config';
 import { getRawDb } from './binding';
 import { INTERVAL_MS, type Timeframe } from '../lib/config';
-import { createTrendMemory, TREND_VERSION, type TrendMemory, type TrendEvent, type TrendResult } from '../lib/trend-engine';
+import { createTrendMemory, type TrendMemory, type TrendEvent, type TrendResult } from '../lib/trend-engine';
 import { recoverTrendHistory } from '../lib/trend-recovery';
 import { performanceHistoryEvents } from '../lib/performance-periods';
 import { fetchFuturesMarket } from './market-feed';

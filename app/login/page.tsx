@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { getUser, signOutPath } from "../identity";
@@ -25,12 +26,12 @@ export default async function Login({ searchParams }: { searchParams: Promise<Re
   return (
     <main className="auth-page">
       <header className="auth-header">
-        <a href="/" aria-label="Sentinel dashboard">
+        <Link href="/" aria-label="Sentinel dashboard">
           <Brand />
-        </a>
-        <a className="text-link" href="/">
+        </Link>
+        <Link className="text-link" href="/">
           Explore the dashboard <Icon name="arrow" />
-        </a>
+        </Link>
       </header>
       <div className="auth-layout">
         <section className="auth-story">
@@ -76,9 +77,9 @@ export default async function Login({ searchParams }: { searchParams: Promise<Re
           </p>
           {error && !user && <p className="auth-error" role="alert">{error}</p>}
           {user ? (
-            <a className="primary-button" href="/">
+            <Link className="primary-button" href="/">
               Open dashboard <Icon name="arrow" />
-            </a>
+            </Link>
           ) : oidc ? (
             <a className="primary-button" href={`/auth/login?return_to=${encodeURIComponent(returnTo)}`}>
               Continue to secure sign-in <Icon name="arrow" />

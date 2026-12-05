@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useState } from "react";
 import type { Timeframe } from "../lib/config";
 import { useConfirmedTrend } from "./use-confirmed-trend";
 import { previewTrend } from "../lib/trend-engine";
@@ -37,6 +37,9 @@ export function useMarketFeed(
 ) {
   const catalog=useRuntime(), config=catalog.strategy, allowed=marketAllowed(catalog,symbol,interval);
   const key = sourceKey(`${config.version}:${symbol}:${interval}`);
+  // The key already changes with the strategy version; read the latest
+  // config without restarting the feed when the object is re-created.
+  const warmTrend = useEffectEvent(() => { void requestTrend(symbol, interval, false, config).catch(() => {}); });
   const confirmation = useConfirmedTrend(symbol, interval);
   const confirmed = confirmation.result;
   const [feed, setFeed] = useState<Feed>({
@@ -76,7 +79,7 @@ export function useMarketFeed(
       if (cancelled || denied) return;
       const candle = data.candles.at(-1)!;
       transition = { phase: candle.closed ? "closed" : "live", openTime: candle.openTime, direction: 0 };
-      void requestTrend(symbol, interval, false, config).catch(() => {});
+      warmTrend();
       setFeed({
         key,
         data,

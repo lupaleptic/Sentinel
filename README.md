@@ -45,6 +45,7 @@ Live market panels need the server to reach the futures feed. If the feed is unr
 npm test            # logic tests (engine vs an independent reference of the rule, momentum, storage, access…) + HTTP smoke tests against the built app (run `npm run build` first)
 npm run db:verify   # 14 tables, 27 markets in order (incl. SAGA, THE), 3 plans, live sentinel-2026-12-ema-bb-macd-v1
 npm run typecheck
+npm run lint        # no errors or warnings
 ```
 
 The smoke test (`tests/http-smoke.test.mjs`) starts `next start` on a throwaway database. A test-only preload (`tests/support/synthetic-feed.mjs`) gives it synthetic candles, so it needs no network. It covers: pages render; no provider names leak; guest/locked/1m gates; wrong feed token or version; reproducible shared trend IDs; forged identity headers and tampered cookies ignored; owner bootstrap; staff access; admin page; same-origin mutation guard; Starter 5-vs-6 market limit; and billing disconnected.

@@ -14,7 +14,6 @@ const almost = (actual, expected, tolerance = 1e-9) =>
     Math.abs(actual - expected) < tolerance,
     `${actual} != ${expected}`,
   );
-const series = (n = 100) => Array.from({ length: n }, (_, i) => 100 + i);
 const candle = (i, closed = true) => ({
   openTime: i * 60000,
   closeTime: (i + 1) * 60000 - 1,

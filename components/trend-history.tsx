@@ -21,7 +21,6 @@ export function TrendHistory({ state, events, performance, onRefresh, recovered 
   const periods = performancePeriods(events, useRuntime().strategy.version);
   useEffect(() => {
     if (!open) return;
-    setNow(Date.now());
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [open]);
@@ -33,7 +32,7 @@ export function TrendHistory({ state, events, performance, onRefresh, recovered 
     finally { setRefreshing(false); }
   }
   return <>
-    <button type="button" className="movement-share-button movement-history-button" aria-label="Recent changes" title="Recent changes" aria-haspopup="dialog" onClick={() => { setOpen(true); void refresh(); }}>
+    <button type="button" className="movement-share-button movement-history-button" aria-label="Recent changes" title="Recent changes" aria-haspopup="dialog" onClick={() => { setNow(Date.now()); setOpen(true); void refresh(); }}>
       <Icon name="history" />
     </button>
     <Dialog open={open} onClose={() => setOpen(false)} title="Recent changes" className="trend-history-dialog">

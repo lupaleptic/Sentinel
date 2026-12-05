@@ -2,7 +2,7 @@ import { storageKey } from './feed-identity';
 import { adminDb, listMarkets, listPlans, type Row } from './admin-store';
 import { requireAdmin } from './accounts';
 import { AccessError, canEdit, safeInteger, safeText, validateTimeframes } from '../lib/access-policy';
-import { validateParameters, DEFAULT_VERSION } from '../lib/strategy-config';
+import { validateParameters } from '../lib/strategy-config';
 import { INTERVAL_MS, type Timeframe } from '../lib/config';
 import { createTrendMemory } from '../lib/trend-engine';
 import { replayTrendCandles } from '../lib/trend-recovery';

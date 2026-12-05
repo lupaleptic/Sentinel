@@ -3,8 +3,8 @@ import { getRawDb } from './binding';
 import { PAIRS, INTERVAL_MS, STARTER_TIMEFRAMES, type Timeframe } from '../lib/config';
 import { DEFAULT_STRATEGY, type StrategyConfig } from '../lib/strategy-config';
 
-import type { ManagedMarket, ManagedPlan } from '../lib/admin-types';
-export type Row = Record<string, any>;
+import type { DbRow, ManagedMarket, ManagedPlan } from '../lib/admin-types';
+export type Row = DbRow;
 let seeded: Promise<void> | undefined;
 export async function adminDb() {
     const db = await getRawDb();

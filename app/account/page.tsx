@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {currentAccount,runtimeCatalog} from '../../db/accounts';
 import {AccountActions} from '../../components/account-actions';
 import type { Metadata } from "next";
@@ -12,12 +13,12 @@ export default async function Account() {
   return (
     <main className="auth-page">
       <header className="auth-header">
-        <a href="/" aria-label="Sentinel dashboard">
+        <Link href="/" aria-label="Sentinel dashboard">
           <Brand />
-        </a>
-        <a href="/" className="text-link">
+        </Link>
+        <Link href="/" className="text-link">
           Back to markets <Icon name="arrow" />
-        </a>
+        </Link>
       </header>
       <div className="account-main">
         <div className="breadcrumb">
@@ -52,10 +53,10 @@ export default async function Account() {
           <p className="account-note">{catalog.access.source} access{catalog.access.expiresAt?` until ${new Date(catalog.access.expiresAt).toLocaleString()}`:''}. {account?.status==='suspended'?'This account is suspended.':''}</p>
           {account?.billing_plan&&<p className="account-note">Billing: {account.billing_plan} · {account.billing_status}{account.cancel_at_end?' · Cancels at the end of this billing period':''}</p>}
           <AccountActions plans={catalog.plans} connected={catalog.billingConnected} customer={!!account?.customer_id} staff={catalog.access.role!=='user'} suspended={account?.status==='suspended'}/>
-          {catalog.access.role!=='user'&&<a className="secondary-button" href="/admin">Open admin</a>}
-          <a className="primary-button" href="/">
+          {catalog.access.role!=='user'&&<Link className="secondary-button" href="/admin">Open admin</Link>}
+          <Link className="primary-button" href="/">
             Open dashboard <Icon name="arrow" />
-          </a>
+          </Link>
           <a
             className="secondary-button"
             href={signOutPath("/login")}

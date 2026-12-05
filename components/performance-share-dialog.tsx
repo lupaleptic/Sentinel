@@ -14,12 +14,19 @@ export function PerformanceShareDialog({ snapshot, username, onClose }: {
   username: string;
   onClose: () => void;
 }) {
-  const [asset, setAsset] = useState<{ url: string; file: File; canShare: boolean } | null>(null);
-  const [error, setError] = useState("");
+  // The rendered card belongs to one (snapshot, username, attempt) request;
+  // a result from an earlier request is ignored rather than cleared.
+  type Card = { url: string; file: File; canShare: boolean };
+  const [result, setResult] = useState<{
+    snapshot: PerformanceSnapshot; username: string; attempt: number; asset: Card | null; error: string;
+  } | null>(null);
   const [status, setStatus] = useState("");
   const [sharing, setSharing] = useState(false);
   const [manualCopy, setManualCopy] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const current = result && result.snapshot === snapshot && result.username === username && result.attempt === attempt ? result : null;
+  const asset = current?.asset ?? null;
+  const error = current?.error ?? "";
   const text = performanceShareText(snapshot);
   const copyText = `${text}\n${SENTINEL_SHARE_URL}`;
   const xText = `${snapshot.ticker}/USDT · ${TF_LABEL[snapshot.timeframe]} · ${snapshot.percentage}\n` +
@@ -30,8 +37,6 @@ export function PerformanceShareDialog({ snapshot, username, onClose }: {
   useEffect(() => {
     let disposed = false;
     let url: string | undefined;
-    setAsset(null);
-    setError("");
     renderPerformanceCard(snapshot, username).then((blob) => {
       if (disposed) return;
       url = URL.createObjectURL(blob);
@@ -40,9 +45,9 @@ export function PerformanceShareDialog({ snapshot, username, onClose }: {
       try {
         canShare = typeof navigator.share === "function" && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
       } catch { /* Save remains available. */ }
-      setAsset({ url, file, canShare });
+      setResult({ snapshot, username, attempt, asset: { url, file, canShare }, error: "" });
     }).catch(() => {
-      if (!disposed) setError("The image could not load. Try again, or share the text below.");
+      if (!disposed) setResult({ snapshot, username, attempt, asset: null, error: "The image could not load. Try again, or share the text below." });
     });
     return () => {
       disposed = true;
@@ -78,6 +83,7 @@ export function PerformanceShareDialog({ snapshot, username, onClose }: {
   return createPortal(
     <Dialog open onClose={onClose} title="Share performance" className="performance-share-dialog">
       <div className="share-card-preview" aria-busy={!asset && !error}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- blob: URL of a card rendered in the browser */}
         {asset ? <img src={asset.url} width="1080" height="1482"
           alt={`${username}. ${snapshot.ticker} / USDT, Perpetual futures. ${TF_LABEL[snapshot.timeframe]} price performance: ${snapshot.percentage}. Since confirmation: ${snapshot.elapsed}. Powered by Sentinel.`} /> :
           <div className="share-card-loading" role="status">

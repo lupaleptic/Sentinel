@@ -1,7 +1,7 @@
 import {DEFAULT_STRATEGY, DEFAULT_VERSION, type StrategyConfig} from './strategy-config.ts';
 import { INTERVAL_MS, type Timeframe } from './config.ts';
 import type { Candle } from './market-data.ts';
-import { advanceClosed, createTrendMemory, NEUTRAL, TREND_VERSION, type TrendMemory, type TrendResult } from './trend-engine.ts';
+import { advanceClosed, createTrendMemory, NEUTRAL, type TrendMemory, type TrendResult } from './trend-engine.ts';
 import { performanceHistoryEvents } from './performance-periods.ts';
 import { fetchClosedCandles } from './trend-history.ts';
 import { MARKET_SOURCE } from './market-source.ts';

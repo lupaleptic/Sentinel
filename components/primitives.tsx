@@ -171,6 +171,7 @@ export function Dialog({
 }
 export function Brand() {
   return (
+    // eslint-disable-next-line @next/next/no-img-element -- static logo, already sized
     <img
       className="brand"
       src="/sentinel-logo.png"

@@ -1,10 +1,11 @@
 "use client";
+import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Brand, Dialog, Icon } from './primitives';
-import { DEFAULT_NAME, DEFAULT_PARAMETERS, DEFAULT_VERSION, PARAMETER_GROUPS, validateParameters, type StrategyParameters } from '../lib/strategy-config';
+import { DEFAULT_NAME, DEFAULT_PARAMETERS, PARAMETER_GROUPS, validateParameters } from '../lib/strategy-config';
 import { TF_LABEL, type Timeframe } from '../lib/config';
-import type { ManagedMarket, ManagedPlan } from '../lib/admin-types';
 import type { adminSnapshot } from '../db/admin-actions';
+import type { DbRow } from '../lib/admin-types';
 import './admin.css';
 type Snapshot = Awaited<ReturnType<typeof adminSnapshot>>;
 type Data = Omit<Snapshot, 'strategies' | 'counts' | 'users'> & {
@@ -12,7 +13,7 @@ type Data = Omit<Snapshot, 'strategies' | 'counts' | 'users'> & {
     counts: Row;
     users: Row[];
 };
-type Row = Record<string, any>;
+type Row = DbRow;
 const frames = Object.keys(TF_LABEL) as Timeframe[];
 const date = (v: number | null | undefined) => v ? new Date(v).toLocaleString() : 'Not recorded';
 const money = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n / 100);
@@ -94,7 +95,7 @@ export default function AdminPanel({ initial }: {
         body = { ...body, grantUntil: body.grantPlan ? new Date(body.grantDate).getTime() : null }; void run(body, () => setEditor(null)); }
     const tabs = support ? ['Overview', 'Users', 'Signals', 'Health'] : ['Overview', 'Projects', 'Users', 'Plans', 'Indicators', 'Signals', 'Health', 'Activity'];
     return <main className="sentinel-admin"><a className="skip-link" href="#admin-content">Skip to admin content</a>
-  <header className="admin-header"><a href="/" aria-label="Sentinel dashboard"><Brand /></a><div><Badge>{data.actor.role}</Badge><a href="/">Open dashboard <Icon name="arrow"/></a></div></header>
+  <header className="admin-header"><Link href="/" aria-label="Sentinel dashboard"><Brand /></Link><div><Badge>{data.actor.role}</Badge><Link href="/">Open dashboard <Icon name="arrow"/></Link></div></header>
   <div className="admin-layout"><aside className="admin-nav"><p className="admin-eyebrow">CONTROL ROOM</p><nav aria-label="Administration">{tabs.map(t => <button key={t} aria-current={tab === t ? 'page' : undefined} onClick={() => { setTab(t); setMessage(''); setError(''); }}>{t}<span>↗</span></button>)}</nav><div className="admin-identity"><span>{data.actor.name}</span><small>{data.actor.email}</small><a href="/account">Account settings</a></div></aside>
   <section className="admin-content" id="admin-content"><div className="admin-title"><div><p className="admin-eyebrow">SENTINEL / ADMIN</p><h1>{tab}</h1><p>{({ Overview: 'A clear view of accounts, markets and operations.', Projects: 'Choose the markets Sentinel follows.', Users: 'Manage accounts and the access each person receives.', Plans: 'Set prices and what each membership includes.', Indicators: 'Tune a saved draft, preview it, then apply it.', Signals: 'A permanent record of confirmed market changes.', Health: 'Check the last recorded state of your data connections.', Activity: 'See who changed what and when.' } as Row)[tab]}</p></div><button className="admin-button" disabled={busy} onClick={() => void reload()}><Icon name="refresh"/>{busy ? 'Working…' : 'Refresh'}</button></div>
    <div aria-live="polite">{message && <p className="admin-notice">{message}</p>}{error && <p className="admin-error" role="alert">{error}</p>}</div>

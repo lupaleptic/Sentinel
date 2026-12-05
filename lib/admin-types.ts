@@ -1,3 +1,6 @@
+/** A row read from SQLite. Columns depend on the query, so values stay untyped. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped database row
+export type DbRow = Record<string, any>;
 import type { Timeframe, MembershipTier } from './config';
 import type { StrategyConfig } from './strategy-config';
 export type AdminRole = 'owner' | 'admin' | 'support' | 'user';

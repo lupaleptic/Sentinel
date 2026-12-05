@@ -1,5 +1,4 @@
-import { STARTER_TIMEFRAMES } from './config.ts';
-import type { AccessProfile, ManagedPlan } from './admin-types';
+import type { AccessProfile, DbRow, ManagedPlan } from './admin-types';
 // Deployment-specific values come from the server environment (see .env.example).
 // An unset owner never matches: the reserved .invalid domain cannot be verified.
 export const OWNER_EMAIL = (process.env.SENTINEL_OWNER_EMAIL || 'owner@example.invalid').trim().toLowerCase();
@@ -12,7 +11,7 @@ export function requireMutationOrigin(request: Request) {
     if (request.headers.get('Origin') !== SITE_ORIGIN || request.headers.get('X-Sentinel-Request') !== 'admin' || !request.headers.get('Content-Type')?.startsWith('application/json'))
         throw new AccessError('This action must come from Sentinel.');
 }
-export function resolveAccess(user: Record<string, any> | null, plans: ManagedPlan[], now = Date.now()): AccessProfile {
+export function resolveAccess(user: DbRow | null, plans: ManagedPlan[], now = Date.now()): AccessProfile {
     const base: AccessProfile = { id: user?.id ?? null, name: user?.name ?? null, role: user?.role ?? 'user', status: user?.status ?? 'anonymous', plan: null, source: 'none', expiresAt: null, marketLimit: 0, timeframes: [], social: false };
     if (!user)
         return { ...base, source: 'preview', marketLimit: 1, timeframes: ['1h'] };

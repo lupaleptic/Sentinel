@@ -1,9 +1,9 @@
 "use client";
+import Link from "next/link";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   TF_LABEL,
   INTERVAL_MS,
-  STARTER_TIMEFRAMES,
   type Timeframe,
   type MembershipTier,
 } from "../lib/config";
@@ -85,6 +85,7 @@ function MarketLogo({ ticker }: { ticker: string }) {
   const [failed,setFailed]=useState(false);
   return (
     <span className="market-logo-tile" data-ticker={ticker} aria-hidden="true">
+      {/* eslint-disable-next-line @next/next/no-img-element -- small static tile with an onError fallback */}
       {failed ? <span>{ticker.slice(0,2)}</span> : <img
         onError={()=>setFailed(true)} src={`/project-logos/${ticker.toLowerCase()}.png`}
         alt=""
@@ -97,12 +98,10 @@ function MarketLogo({ ticker }: { ticker: string }) {
 
 function MarketList({
   symbol,
-  tier,
   onPick,
   onLocked,
 }: {
   symbol: string;
-  tier: MembershipTier;
   onPick: (symbol: string) => void;
   onLocked: () => void;
 }) {
@@ -164,8 +163,7 @@ function MarketList({
       <div className="pair-list">
         {list.length ? (
           list.map((p) => {
-            const index = PAIRS.indexOf(p),
-              locked = !marketAllowed(catalog,p.symbol);
+            const locked = !marketAllowed(catalog,p.symbol);
             return (
               <button
                 key={p.symbol}
@@ -263,10 +261,12 @@ function SignalChart({
   const plotRef = useRef<SVGSVGElement>(null);
   const vals = snapshot.macdLine.slice(-60),
     ready = snapshot.ready;
-  const ticks = ready ? axisLabels(vals.length, endTime, timeframe) : [];
+  // Same as vals.length; read from the snapshot so the memo below does not depend on the local array.
+  const count = Math.min(60, snapshot.macdLine.length);
+  const ticks = ready ? axisLabels(count, endTime, timeframe) : [];
   const timeline = useMemo(
-    () => (ready ? chartTimeline(vals.length, endTime, timeframe, forming, events, confirmedState, coverageFrom) : []),
-    [ready, vals.length, endTime, timeframe, forming, events, confirmedState, coverageFrom],
+    () => (ready ? chartTimeline(count, endTime, timeframe, forming, events, confirmedState, coverageFrom) : []),
+    [ready, count, endTime, timeframe, forming, events, confirmedState, coverageFrom],
   );
   const gradientId = `momentum-${useId().replace(/:/g, "")}`;
   // Colour the line by the confirmed state at each candle: red (down), blue
@@ -284,8 +284,14 @@ function SignalChart({
       .map(p => ({ offset: p.index / (timeline.length - 1), colour: colour(p.index) }));
   }, [timeline, previewState]);
   const lastColour = gradientStops.at(-1)?.colour;
-  const [cursor, setCursor] = useState<number | null>(null);
-  const [tipLeft, setTipLeft] = useState(0);
+  // A new market/timeframe or fresh candle invalidates the cursor position,
+  // so the cursor only counts while it belongs to the current chart.
+  const cursorKey = `${endTime}|${timeframe}`;
+  const [cursorAt, setCursorAt] = useState<{ key: string; index: number } | null>(null);
+  const cursor = cursorAt?.key === cursorKey ? cursorAt.index : null;
+  const setCursor = (index: number | null) => setCursorAt(index === null ? null : { key: cursorKey, index });
+  const [tip, setTip] = useState({ left: 0, nearRight: false });
+  const tipLeft = tip.left;
   const active = cursor !== null && cursor < timeline.length ? timeline[cursor] : null;
   const xAt = (i: number) => 12 + (i / Math.max(1, vals.length - 1)) * 676;
   const tooltipFormat = useMemo(
@@ -304,7 +310,8 @@ function SignalChart({
     const screenX = new DOMPoint(xAt(i), 0).matrixTransform(ctm).x;
     const box = chart.getBoundingClientRect();
     const scale = box.width / (chart.offsetWidth || box.width) || 1;
-    setTipLeft((screenX - box.left) / scale);
+    const left = (screenX - box.left) / scale;
+    setTip({ left, nearRight: left > chart.offsetWidth - 110 });
   };
   const moveTo = (i: number | null) => {
     if (i === null || !vals.length) { setCursor(null); return; }
@@ -327,8 +334,6 @@ function SignalChart({
     event.preventDefault();
     moveTo(keys[event.key]);
   };
-  // A new market/timeframe or fresh candle invalidates the cursor position.
-  useEffect(() => { setCursor(null); }, [endTime, timeframe]);
   // Keep the axis aligned with the plotted line, which the SVG letterboxes
   // inside its 700x176 viewBox at some sizes.
   useLayoutEffect(() => {
@@ -463,7 +468,7 @@ function SignalChart({
       </p>
       {active && (
         <div
-          className={`chart-tooltip ${tipLeft < 110 ? "is-left" : ""} ${chartRef.current && tipLeft > chartRef.current.offsetWidth - 110 ? "is-right" : ""}`}
+          className={`chart-tooltip ${tipLeft < 110 ? "is-left" : ""} ${tip.nearRight ? "is-right" : ""}`}
           style={{ left: `${tipLeft}px` }}
           role="status"
           aria-live="polite"
@@ -716,12 +721,15 @@ export default function Dashboard({
   }
   const [clock, setClock] = useState("--:--:--");
   const [timezone, setTimezone] = useState("Local time");
+  // Restore the last market and timeframe after hydration. localStorage only
+  // exists in the browser, so this cannot run during the server render.
   useEffect(() => {
     try {
       const pair = localStorage.getItem("sentinel-market");
       if (
         PAIRS.some(p=>p.symbol===pair&&marketAllowed(catalog,p.symbol))
       )
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore from browser storage
         setSymbol(pair!);
       const tf = localStorage.getItem("sentinel-timeframe");
       if (
@@ -733,6 +741,7 @@ export default function Dashboard({
       /* Storage can be disabled in private browsers. */
     }
     setHydrated(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, on mount
   }, []);
   useEffect(() => {
     if (!hydrated) return;
@@ -740,7 +749,7 @@ export default function Dashboard({
       localStorage.setItem("sentinel-market", symbol);
       localStorage.setItem("sentinel-timeframe", timeframe);
     } catch {}
-  }, [tier, symbol, timeframe, hydrated]);
+  }, [symbol, timeframe, hydrated]);
   useEffect(() => {
     const fmt = new Intl.DateTimeFormat(undefined, {
       hour: "2-digit",
@@ -748,6 +757,8 @@ export default function Dashboard({
       second: "2-digit",
       hourCycle: "h23",
     });
+    // The visitor's time zone is only known in the browser.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- client-only value, set once after hydration
     setTimezone(
       Intl.DateTimeFormat().resolvedOptions().timeZone.replaceAll("_", " "),
     );
@@ -756,10 +767,13 @@ export default function Dashboard({
     const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
   }, []);
+  // The runtime catalog can change while the page is open (plan change,
+  // market disabled in Admin). Move off anything that is no longer allowed.
   useEffect(()=>{
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reacts to catalog updates from the server
     if(!marketAllowed(catalog,symbol))setSymbol(PAIRS.find(p=>marketAllowed(catalog,p.symbol))?.symbol??PAIRS[0]?.symbol??"BTCUSDT");
     if(!marketAllowed(catalog,symbol,timeframe)){const next=PAIRS.find(p=>p.symbol===symbol)?.timeframes.find(tf=>catalog.access.timeframes.includes(tf));if(next)setTimeframe(next);}
-  },[catalog,symbol,timeframe]);
+  },[catalog,PAIRS,symbol,timeframe]);
   const pair = PAIRS.find((p) => p.symbol === symbol)??{symbol,name:"No active markets",ticker:""};
   const feed = useMarketFeed(symbol, timeframe);
   const [timeframeStates, setTimeframeStates] = useState<{ symbol: string; states: Partial<Record<Timeframe, IndicatorState>> }>({ symbol, states: {} });
@@ -811,14 +825,14 @@ export default function Dashboard({
           >
             <Icon name="menu" />
           </button>
-          <a href="/" aria-label="Sentinel dashboard">
+          <Link href="/" aria-label="Sentinel dashboard">
             <Brand />
-          </a>
+          </Link>
         </div>
         <WorkspaceTabs active={activeTab} onSelect={(tab) => selectTab(tab, false)} />
         <div className="header-actions">
           <span className="network-label">Perpetual futures</span>
-          {catalog.access.role!=="user"&&<a className="account-link" href="/admin">Admin</a>}
+          {catalog.access.role!=="user"&&<Link className="account-link" href="/admin">Admin</Link>}
           <a
             className="account-link"
             href={accountName ? "/account" : "/login"}
@@ -837,7 +851,6 @@ export default function Dashboard({
           </div>
           <MarketList
             symbol={symbol}
-            tier={tier}
             onPick={pick}
             onLocked={() => selectTab("settings")}
           />
@@ -901,7 +914,6 @@ export default function Dashboard({
                   selected={timeframe}
                   selectedState={state}
                   loading={feed.loading}
-                  tier={tier}
                   onSelect={setTimeframe}
                   onLocked={() => selectTab("settings")}
                   onState={reportState}
@@ -1062,7 +1074,6 @@ export default function Dashboard({
       >
         <MarketList
           symbol={symbol}
-          tier={tier}
           onPick={pick}
           onLocked={() => selectTab("settings")}
         />
