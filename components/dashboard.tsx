@@ -13,7 +13,7 @@ import {
 } from "../lib/signals";
 import type { StrategyParameters } from "../lib/strategy-config";
 import type { Transition } from "../lib/market-data";
-import { bandLayout, liveMomentum, momentumGradient, momentumWord } from "../lib/momentum-bands";
+import { bandLayout, liveMomentum, momentumColour, momentumWord } from "../lib/momentum-bands";
 import type { Candle } from "../lib/market-data";
 import { useMarketFeed } from "../hooks/use-market-feed";
 import { useAllMarketRecording } from "../hooks/use-all-market-recording";
@@ -255,45 +255,36 @@ function SignalChart({
         </details>
       </header>
       {ready ? (
-        <div className="band-stage" onPointerLeave={() => setHover(null)}>
-          <svg viewBox={`0 0 ${BOX.width} ${BOX.height}`} preserveAspectRatio="none" className="momentum-plot band-plot" role="img"
-            aria-label={layout.bands.map((b) => describe(b.timeframe)).join(". ")}>
-            <defs>
-              {/* Each band sits on a backing that hides the bands behind it at the left and lets them show through as it fades. */}
-              <linearGradient id={`band-${uid}-backing`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={layout.apex} y2="0">
-                <stop offset="0" stopColor="var(--overview-background, #0e0e0e)" stopOpacity={1} />
-                <stop offset="0.5" stopColor="var(--overview-background, #0e0e0e)" stopOpacity={0.9} />
-                <stop offset="1" stopColor="var(--overview-background, #0e0e0e)" stopOpacity={0} />
-              </linearGradient>
-              {layout.bands.map((band, rank) => {
-                const g = momentumGradient(scores[band.timeframe] ?? null, rank);
-                return (
-                  <linearGradient key={band.timeframe} id={`band-${uid}-${band.timeframe}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={layout.apex} y2="0">
-                    <stop offset="0" style={{ stopColor: g.bright }} stopOpacity={g.opacity} />
-                    <stop offset="0.55" style={{ stopColor: g.deep }} stopOpacity={g.opacity * 0.7} />
-                    <stop offset="1" style={{ stopColor: g.deep }} stopOpacity={0} />
-                  </linearGradient>
-                );
-              })}
-            </defs>
-            {drawOrder.map((band) => [
-              <polygon key={`${band.timeframe}-backing`} points={band.points} style={{ fill: `url(#band-${uid}-backing)` }} />,
-              <polygon key={band.timeframe} points={band.points} vectorEffect="non-scaling-stroke"
-                className={`band ${band.selected ? "is-selected" : ""} ${focus && focus !== band.timeframe ? "is-dim" : ""}`}
-                style={{ fill: `url(#band-${uid}-${band.timeframe})` }}
-                onPointerEnter={() => setHover(band.timeframe)}>
-                <title>{describe(band.timeframe)}</title>
-              </polygon>,
-            ])}
-          </svg>
-          {layout.bands.map((band) => (
-            <span key={band.timeframe} aria-hidden="true" className={`band-label ${band.selected ? "is-selected" : ""}`}
-              style={{ left: `${(band.shoulder / BOX.width) * 100}%`, top: `${(band.top / BOX.height) * 100}%` }}>
-              {TF_LABEL[band.timeframe]}
-              {band.selected && <small>Selected timeframe</small>}
-            </span>
+        <svg viewBox={`0 0 ${BOX.width} ${BOX.height}`} className="momentum-plot band-plot" role="img"
+          aria-label={layout.bands.map((b) => describe(b.timeframe)).join(". ")}
+          onPointerLeave={() => setHover(null)}>
+          <defs>
+            {layout.bands.map((band) => {
+              const colour = momentumColour(scores[band.timeframe] ?? null);
+              return (
+                <linearGradient key={band.timeframe} id={`band-${uid}-${band.timeframe}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={layout.apex} y2="0">
+                  <stop offset="0" style={{ stopColor: colour }} stopOpacity={0.95} />
+                  <stop offset="0.6" style={{ stopColor: colour }} stopOpacity={0.45} />
+                  <stop offset="1" style={{ stopColor: colour }} stopOpacity={0.03} />
+                </linearGradient>
+              );
+            })}
+          </defs>
+          {drawOrder.map((band) => (
+            <polygon key={band.timeframe} points={band.points}
+              className={`band ${band.selected ? "is-selected" : ""} ${focus && focus !== band.timeframe ? "is-dim" : ""}`}
+              style={{ fill: `url(#band-${uid}-${band.timeframe})` }}
+              onPointerEnter={() => setHover(band.timeframe)}>
+              <title>{describe(band.timeframe)}</title>
+            </polygon>
           ))}
-        </div>
+          {layout.bands.map((band) => (
+            <text key={band.timeframe} x={band.shoulder + 4} y={band.top - 5} className={`band-label ${band.selected ? "is-selected" : ""}`}>
+              {TF_LABEL[band.timeframe]}
+              {band.selected && <tspan dx="6" className="band-label-note">SELECTED TIMEFRAME</tspan>}
+            </text>
+          ))}
+        </svg>
       ) : (
         <div className="chart-empty">
           <div className="chart-zero" />

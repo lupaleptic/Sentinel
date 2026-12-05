@@ -33,29 +33,13 @@ export function liveMomentum(candles: Candle[], p: Params): number | null {
   return (clamp((ema - basis) / (1.5 * sd)) + clamp((fast - slow) / (1.5 * sd))) / 2;
 }
 
-export type Family = 'up' | 'neutral' | 'down' | 'none';
-export const momentumFamily = (score: number | null): Family =>
-  score === null ? 'none' : score > 0.2 ? 'up' : score < -0.2 ? 'down' : 'neutral';
-
-const FAMILIES: Record<Family, { hue: [number, number]; sat: [number, number]; light: [number, number] }> = {
-  up: { hue: [148, 168], sat: [58, 70], light: [52, 20] },
-  neutral: { hue: [222, 236], sat: [72, 58], light: [62, 24] },
-  down: { hue: [354, 338], sat: [76, 64], light: [60, 22] },
-  none: { hue: [0, 0], sat: [0, 0], light: [40, 18] },
-};
-
-/**
- * A band's gradient: a family (green up, blue undecided, red down) running
- * from a bright shade at the left to a deep one that fades into the
- * background. Stronger momentum is brighter; higher bands are a little lighter
- * so stacked bands of one family stay apart.
- */
-export function momentumGradient(score: number | null, rank = 0) {
-  const f = FAMILIES[momentumFamily(score)];
-  const strength = score === null ? 0 : Math.min(1, Math.abs(score));
-  const hsl = (t: number, lift = 0) => `hsl(${Math.round(f.hue[0] + (f.hue[1] - f.hue[0]) * t)} ${Math.round(f.sat[0] + (f.sat[1] - f.sat[0]) * t)}% ${Math.round(f.light[0] + (f.light[1] - f.light[0]) * t + lift)}%)`;
-  const lift = Math.min(10, rank * 2.5) - (1 - strength) * 8;
-  return { bright: hsl(0, lift), deep: hsl(1, lift / 2), opacity: 0.72 + 0.26 * strength };
+/** Green (+1) → blue (0) → red (−1), passing through teal and purple. */
+export function momentumColour(score: number | null): string {
+  if (score === null) return 'hsl(0 0% 38%)';
+  const s = Math.max(-1, Math.min(1, score));
+  const hue = s >= 0 ? 208 - 46 * s : 208 + 132 * -s;
+  const light = 38 + 6 * Math.abs(s);
+  return `hsl(${Math.round(hue)} ${Math.round(50 + 8 * Math.abs(s))}% ${Math.round(light)}%)`;
 }
 
 export const momentumWord = (score: number | null) => score === null ? 'No data'
@@ -72,9 +56,9 @@ export type Band = { timeframe: Timeframe; selected: boolean; top: number; shoul
  */
 export function bandLayout(selected: Timeframe, box: Box): { bands: Band[]; apex: number } {
   const list = SMALL_TO_LARGE.slice(0, SMALL_TO_LARGE.indexOf(selected) + 1).reverse();
-  const W = box.width, H = box.height, apex = W * 0.94;
+  const W = box.width, H = box.height, apex = W * 0.9;
   const base = H * 0.3, rest = list.length > 1 ? Math.min(H * 0.15, (H * 0.86 - base) / (list.length - 1)) : 0;
-  const right = W * 0.8, left = Math.max(W * 0.26, right - (list.length - 1) * W * 0.16);
+  const right = W * 0.84, left = Math.max(W * 0.28, right - (list.length - 1) * W * 0.17);
   const logs = list.map((tf) => Math.log(INTERVAL_MS[tf]));
   const lo = logs.at(-1)!, hi = logs[0];
   const bands = list.map((tf, i) => {
