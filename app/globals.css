@@ -3543,14 +3543,21 @@ img {
 .momentum-plot { cursor: crosshair; touch-action: pan-y; outline: none; }
 .momentum-plot:focus-visible { outline: 1px solid rgba(var(--accent-rgb), 0.6); outline-offset: 4px; border-radius: 6px; }
 .cross-ema { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.cross-basis { fill: none; stroke: #8d8d8d; stroke-width: 1.2; stroke-dasharray: 3 4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.cross-basis-tip { fill: #8d8d8d; }
-.cross-gap { fill: var(--accent); opacity: 0.55; }
+.cross-basis { fill: none; stroke: #4a4a4a; stroke-width: 1.2; stroke-dasharray: 3 4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.cross-basis-tip { fill: #4a4a4a; }
+.cross-gap { fill: var(--accent); opacity: 0.6; }
+/* The live end of the EMA line breathes: the dot fades in and out, its halo swells. */
+.signal-tip-pulse { fill: var(--accent); }
+.signal-tip-pulse .signal-tip { fill: inherit; animation: tip-fade 1.8s ease-in-out infinite; }
+.signal-tip-pulse .signal-tip-halo { fill: inherit; transform-box: fill-box; transform-origin: center; animation: tip-halo 1.8s ease-out infinite; }
+@keyframes tip-fade { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@keyframes tip-halo { 0% { opacity: 0.45; transform: scale(0.45); } 100% { opacity: 0; transform: scale(1.4); } }
+@media (prefers-reduced-motion: reduce) { .signal-tip-pulse .signal-tip, .signal-tip-pulse .signal-tip-halo { animation: none; } .signal-tip-pulse .signal-tip-halo { opacity: 0; } }
 .signal-chart .chart-toolbar { justify-content: space-between; }
 .chart-legend { display: flex; align-items: center; gap: 18px; font-size: 0.75rem; color: var(--muted); }
 .chart-legend span { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .chart-legend span::before { content: ""; width: 16px; height: 0; border-top: 2px solid var(--legend, var(--accent)); border-radius: 2px; }
-.chart-legend .legend-basis::before { border-top: 1.5px dashed #8d8d8d; }
+.chart-legend .legend-basis::before { border-top: 1.5px dashed #5a5a5a; }
 .chart-tooltip .is-up { color: var(--green); }
 .chart-tooltip .is-down { color: var(--red); }
 .chart-cursor line { stroke: #6a6a6a; stroke-width: 1; vector-effect: non-scaling-stroke; }
@@ -3588,12 +3595,8 @@ img {
 .momentum-scale[data-tone="down"] { --scale-color: var(--red); }
 .momentum-scale[data-tone="neutral"] { --scale-color: var(--blue); }
 .momentum-scale.is-stale { --scale-color: #a5a5a5; opacity: .7; }
-.momentum-scale-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.momentum-scale-head strong { font-weight: 400; color: var(--scale-color); text-align: right; }
-.momentum-track { position: relative; height: 4px; margin: 12px 0 6px; border-radius: 2px; background: linear-gradient(90deg, var(--red), var(--blue) 50%, var(--green)); opacity: .9; }
-.momentum-track > i { position: absolute; top: 50%; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); border: 2px solid var(--scale-color); transform: translate(-50%, -50%); transition: left .4s ease; }
-.momentum-scale-ends { display: flex; justify-content: space-between; font-size: 0.75rem; color: #6f6f6f; }
-.momentum-scale > p { margin: 6px 0 0; font-size: 0.75rem; color: #7f7f7f; }
+.momentum-line { margin: 0; display: flex; align-items: baseline; gap: 8px; font-size: 1rem; color: #999; }
+.momentum-line strong { font-weight: 400; color: var(--scale-color); transition: color .4s ease; }
 @media (max-width: 420px) { .momentum-scale { font-size: 0.8125rem; } }
 .metric-card.wide { grid-column: 1 / -1; }
 .metric-card.positive .metric-value { color: var(--green); }

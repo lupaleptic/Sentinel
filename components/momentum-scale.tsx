@@ -13,16 +13,10 @@ export function MomentumScale({ selected, state, states, stale }: {
   const note = m.kind === 'none' ? 'This is the smallest timeframe.'
     : m.kind === 'unavailable' ? 'Smaller timeframes are not available.'
     : `From ${m.used.map(tf => TF_LABEL[tf]).join(', ')}`;
-  return <section className={`momentum-scale ${stale ? 'is-stale' : ''}`} data-tone={ready ? m.tone : 'muted'} aria-label="Momentum">
-    <div className="momentum-scale-head">
-      <span>Momentum</span>
-      <strong>{value}</strong>
-    </div>
-    <div className="momentum-track" role="meter" aria-label="Smaller timeframes, from downtrend to uptrend"
-      aria-valuemin={-100} aria-valuemax={100} aria-valuenow={percent} aria-valuetext={`${value}${ready ? `, ${percent > 0 ? '+' : ''}${percent}` : ''}`}>
-      {ready && <i style={{ left: `${(m.score + 1) * 50}%` }} />}
-    </div>
-    <div className="momentum-scale-ends" aria-hidden="true"><span>Down</span><span>Up</span></div>
-    <p>{note}</p>
+  const detail = `${note}${ready ? ` · score ${percent > 0 ? '+' : ''}${percent}` : ''}`;
+  // One line: "Momentum: Building". The word takes the colour of the smaller
+  // timeframes' direction; the details stay available on hover and to screen readers.
+  return <section className={`momentum-scale ${stale ? 'is-stale' : ''}`} data-tone={ready ? m.tone : 'muted'} aria-label="Momentum" title={detail}>
+    <p className="momentum-line"><span>Momentum:</span> <strong>{value}</strong><span className="sr-only"> ({detail})</span></p>
   </section>;
 }

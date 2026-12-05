@@ -275,7 +275,7 @@ function SignalChart({
     [ready, count, endTime, timeframe, forming, events, confirmedState, coverageFrom],
   );
   const uid = useId().replace(/:/g, "");
-  const gradientId = `trend-colour-${uid}`, hatchId = `trend-hatch-${uid}`, maskId = `trend-mask-${uid}`;
+  const gradientId = `trend-colour-${uid}`, maskId = `trend-mask-${uid}`;
   // Colour the line by the confirmed state at each candle: red (down), blue
   // (no confirmed trend), green (up). Each change blends over two candles.
   const gradientStops = useMemo(() => {
@@ -391,14 +391,29 @@ function SignalChart({
     };
   }, [ready]);
   // Both lines share one price scale, padded so neither touches the edges.
-  const all = lines ? [...lines.ema, ...lines.basis] : [0];
-  const low = Math.min(...all), high = Math.max(...all), pad = (high - low) * 0.08 || Math.abs(high) * 0.001 || 1;
-  const yAt = (v: number) => 150 - ((v - (low - pad)) / (high - low + 2 * pad)) * 124;
-  const emaPoints: [number, number][] = lines ? lines.ema.map((v, i) => [xAt(i), yAt(v)]) : [];
-  const basisPoints: [number, number][] = lines ? lines.basis.map((v, i) => [xAt(i), yAt(v)]) : [];
-  const emaPath = smoothPath(emaPoints), basisPath = smoothPath(basisPoints);
-  // The gap between the lines, hatched in the trend colour.
-  const gapPath = emaPoints.length ? `${emaPath} L${smoothPath([...basisPoints].reverse()).slice(1)} Z` : "";
+  const geometry = useMemo(() => {
+    if (!lines) return null;
+    const n = lines.ema.length, x = (i: number) => 12 + (i / Math.max(1, n - 1)) * 676;
+    const all = [...lines.ema, ...lines.basis];
+    const low = Math.min(...all), high = Math.max(...all), pad = (high - low) * 0.08 || Math.abs(high) * 0.001 || 1;
+    const y = (v: number) => 150 - ((v - (low - pad)) / (high - low + 2 * pad)) * 124;
+    const ema: [number, number][] = lines.ema.map((v, i) => [x(i), y(v)]);
+    const basis: [number, number][] = lines.basis.map((v, i) => [x(i), y(v)]);
+    const emaPath = smoothPath(ema), basisPath = smoothPath(basis);
+    // The gap between the lines fades from the trend colour at the EMA line to
+    // the background at the dashed line. The mask stacks nested bands that all
+    // start at the EMA line and reach a little further each time, so the fade
+    // follows the curves with no seams.
+    const gapPath = `${emaPath} L${smoothPath([...basis].reverse()).slice(1)} Z`;
+    const LAYERS = 16, reversedEma = [...ema].reverse();
+    const fade = Array.from({ length: LAYERS }, (_, j) => {
+      const t = (j + 1) / LAYERS;
+      const edge = ema.map(([px, py], i): [number, number] => [px, py + (basis[i][1] - py) * t]);
+      return `${smoothPath(edge)} L${smoothPath(reversedEma).slice(1)} Z`;
+    });
+    return { ema, basis, emaPath, basisPath, gapPath, fade };
+  }, [lines]);
+  const emaPoints = geometry?.ema ?? [], basisPoints = geometry?.basis ?? [];
   return (
     <section
       ref={chartRef}
@@ -446,22 +461,21 @@ function SignalChart({
                 ))}
               </linearGradient>
             )}
-            <pattern id={hatchId} patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)">
-              <line x1="0" y1="0" x2="0" y2="5" stroke="#fff" strokeWidth="1.1" />
-            </pattern>
             <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="700" height="176">
-              <rect x="0" y="0" width="700" height="176" fill={`url(#${hatchId})`} />
+              {geometry?.fade.map((d, k) => <path key={k} d={d} fill="#fff" fillOpacity={0.1} />)}
             </mask>
           </defs>
           <path d="M12 156H688" className="chart-grid" />
-          <path d={gapPath} className="cross-gap" mask={`url(#${maskId})`}
+          <path d={geometry?.gapPath} className="cross-gap" mask={`url(#${maskId})`}
             style={gradientStops.length ? { fill: `url(#${gradientId})` } : undefined} />
-          <path d={basisPath} className="cross-basis" />
-          <path d={emaPath} className="cross-ema" style={gradientStops.length ? { stroke: `url(#${gradientId})` } : undefined} />
+          <path d={geometry?.basisPath} className="cross-basis" />
+          <path d={geometry?.emaPath} className="cross-ema" style={gradientStops.length ? { stroke: `url(#${gradientId})` } : undefined} />
           {basisPoints.length > 0 && <circle cx={basisPoints.at(-1)![0]} cy={basisPoints.at(-1)![1]} r="2.5" className="cross-basis-tip" />}
           {emaPoints.length > 0 && (
-            <circle cx={emaPoints.at(-1)![0]} cy={emaPoints.at(-1)![1]} r="4" className="signal-tip"
-              style={lastColour ? { fill: lastColour } : undefined} />
+            <g className="signal-tip-pulse" style={lastColour ? { fill: lastColour } : undefined}>
+              <circle cx={emaPoints.at(-1)![0]} cy={emaPoints.at(-1)![1]} r="9" className="signal-tip-halo" />
+              <circle cx={emaPoints.at(-1)![0]} cy={emaPoints.at(-1)![1]} r="4" className="signal-tip" />
+            </g>
           )}
           {active && (
             <g className="chart-cursor" pointerEvents="none">
