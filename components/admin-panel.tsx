@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Brand, Dialog, Icon } from './primitives';
 import { DEFAULT_NAME, DEFAULT_PARAMETERS, PARAMETER_GROUPS, validateParameters } from '../lib/strategy-config';
-import { TF_LABEL, type Timeframe } from '../lib/config';
+import { TF_LABEL, TIMEFRAMES, type Timeframe } from '../lib/config';
 import type { adminSnapshot } from '../db/admin-actions';
 import type { DbRow } from '../lib/admin-types';
 import './admin.css';
@@ -14,7 +14,7 @@ type Data = Omit<Snapshot, 'strategies' | 'counts' | 'users'> & {
     users: Row[];
 };
 type Row = DbRow;
-const frames = Object.keys(TF_LABEL) as Timeframe[];
+const frames = TIMEFRAMES;
 const date = (v: number | null | undefined) => v ? new Date(v).toLocaleString() : 'Not recorded';
 const money = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n / 100);
 const localDate = (v: number | null) => v ? new Date(v - new Date(v).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';

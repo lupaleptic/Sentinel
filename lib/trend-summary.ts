@@ -17,7 +17,7 @@ export function strengthWord(state: IndicatorState, score: number | null): strin
 /**
  * Whether the smaller timeframes go with the selected one, from the same live
  * readings the chart draws (score −1..+1 each). Names the ones that are
- * turning, smallest first, e.g. "1M and 5M are turning up".
+ * turning, smallest first, e.g. "3M and 5M are turning up".
  */
 export function smallerWord(state: IndicatorState, smaller: { label: string; score: number }[]): string | null {
   if (!smaller.length) return null;

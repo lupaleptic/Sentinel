@@ -46,7 +46,7 @@ test('thirty history periods retain all their neutral closures after trimming', 
 });
 
 test('recovery finds an older active start or the fresh confirmation after a neutral pause', async t => {
-  const duration = 60000, base = 1788000000000, count = 8000;
+  const duration = 180000, base = 1788000120000, count = 8000;
   const now = base + count * duration;
   t.mock.method(Date, 'now', () => now);
   for (const pause of [false, true]) {
@@ -64,9 +64,9 @@ test('recovery finds an older active start or the fresh confirmation after a neu
         .map(c => [c.openTime, String(c.open), String(c.high), String(c.low), String(c.close), '1', c.closeTime]));
     };
     const original = createTrendMemory();
-    const initialFrom = trendHistoryStart(original, '1m', now);
-    const result = await recoverTrendHistory(original, 'BTCUSDT', '1m', now, 0, fetcher);
-    const expected = replayTrendCandles(createTrendMemory(), candles, 'BTCUSDT', '1m', now, 0, true);
+    const initialFrom = trendHistoryStart(original, '3m', now);
+    const result = await recoverTrendHistory(original, 'BTCUSDT', '3m', now, 0, fetcher);
+    const expected = replayTrendCandles(createTrendMemory(), candles, 'BTCUSDT', '3m', now, 0, true);
     assert.equal(original.last, null, 'recovery never mutates the published checkpoint');
     assert.equal(result.memory.activeEvent.state, 'UPTREND');
     assert.ok(pause ? result.memory.activeEvent.confirmedAt >= base + 7800 * duration : result.memory.activeEvent.confirmedAt < initialFrom);
@@ -77,20 +77,20 @@ test('recovery finds an older active start or the fresh confirmation after a neu
 });
 
 test('recorded neutral-to-direction transitions are anchored, but warmup-only trends are not', () => {
-  const duration = 60000;
+  const duration = 180000;
   const candles = Array.from({ length: 800 }, (_, i) => {
     const price = i < 700 ? 100 : 100 + (i - 700);
     return { openTime: i * duration, closeTime: (i + 1) * duration - 1,
       open: price, high: price + .25, low: price - .25, close: price, closed: true };
   });
-  const result = replayTrendCandles(createTrendMemory(), candles, 'BTCUSDT', '1m', 800 * duration);
+  const result = replayTrendCandles(createTrendMemory(), candles, 'BTCUSDT', '3m', 800 * duration);
   assert.equal(result.memory.state, 'UPTREND');
   assert.ok(result.memory.activeEvent.confirmedAt > 700 * duration);
   const rising = candles.map((c, i) => ({ ...c, open: 100 + i, close: 100 + i, high: 101 + i, low: 99 + i }));
-  const unanchored = replayTrendCandles(createTrendMemory(), rising, 'BTCUSDT', '1m', 800 * duration);
+  const unanchored = replayTrendCandles(createTrendMemory(), rising, 'BTCUSDT', '3m', 800 * duration);
   assert.equal(unanchored.memory.state, 'UPTREND');
   assert.equal(unanchored.memory.activeEvent, null);
-  const fromBeginning = replayTrendCandles(createTrendMemory(), rising, 'BTCUSDT', '1m', 800 * duration, 0, true);
+  const fromBeginning = replayTrendCandles(createTrendMemory(), rising, 'BTCUSDT', '3m', 800 * duration, 0, true);
   assert.ok(fromBeginning.memory.activeEvent, 'actual listing history can establish the first direction');
 });
 

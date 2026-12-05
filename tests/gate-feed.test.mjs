@@ -19,7 +19,7 @@ test.beforeEach(() => {
     calls.push(url);
     assert.equal(url.origin, BROWSER_REST);
     assert.equal(url.pathname, '/api/v4/futures/usdt/candlesticks');
-    const step = { '1h': HOUR, '4h': 4 * HOUR }[url.searchParams.get('interval')];
+    const step = { '1m': 60000, '1h': HOUR, '8h': 8 * HOUR }[url.searchParams.get('interval')];
     assert.ok(step, 'a supported interval is requested');
     const rows = [];
     for (let t = Number(url.searchParams.get('from')) * 1000; t <= Number(url.searchParams.get('to')) * 1000; t += step) {
@@ -40,11 +40,16 @@ test('requests are translated to the browser exchange with the mapped contract',
   assert.equal(rows.at(-1)[0], Math.floor(NOW / HOUR) * HOUR, 'the open candle is included');
 });
 
-test('12h candles are built from three 4h candles aligned to UTC', async () => {
-  const url = marketKlinesUrl('BTCUSDT', '12h'); url.searchParams.set('limit', '10');
+test('3m candles are built from three 1m candles aligned to UTC; 8h is native', async () => {
+  const url = marketKlinesUrl('BTCUSDT', '3m'); url.searchParams.set('limit', '10');
   const rows = await (await fetchBrowserKlines(url)).json();
-  assert.equal(calls[0].searchParams.get('interval'), '4h');
-  assert.ok(rows.every((r) => r[0] % (12 * HOUR) === 0));
+  assert.equal(calls[0].searchParams.get('interval'), '1m');
+  assert.equal(rows.length, 10);
+  assert.ok(rows.every((r) => r[0] % 180000 === 0));
+  const eight = marketKlinesUrl('BTCUSDT', '8h'); eight.searchParams.set('limit', '5');
+  const native = await (await fetchBrowserKlines(eight)).json();
+  assert.equal(calls.at(-1).searchParams.get('interval'), '8h');
+  assert.ok(native.every((r) => r[0] % (8 * HOUR) === 0));
 });
 
 test('a missing candle is rejected instead of being filled in', async () => {

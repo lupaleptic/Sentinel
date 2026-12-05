@@ -145,17 +145,17 @@ export function TimeframeButtons({
       <div
         className="timeframe-group"
         role="group"
-        aria-label="Plus and Pro timeframes"
+        aria-label="Timeframes included in all plans"
       >
-        {PLUS_PRO_TIMEFRAMES.map((tf) => button(tf))}
+        {STARTER_TIMEFRAMES.map((tf) => button(tf))}
       </div>
       <span className="timeframe-divider" aria-hidden="true" />
       <div
         className="timeframe-group"
         role="group"
-        aria-label="Timeframes included in all plans"
+        aria-label="Plus and Pro timeframes"
       >
-        {STARTER_TIMEFRAMES.map((tf) => button(tf))}
+        {PLUS_PRO_TIMEFRAMES.map((tf) => button(tf))}
       </div>
       {onState && <StateReports symbol={symbol} selected={selected} selectedState={selectedState} selectedCandles={selectedCandles} lockedKey={lockedKey} onState={onState} />}
     </div>

@@ -1,4 +1,5 @@
 import type { AccessProfile, DbRow, ManagedPlan } from './admin-types';
+import { TIMEFRAMES } from './config.ts';
 // Deployment-specific values come from the server environment (see .env.example).
 // An unset owner never matches: the reserved .invalid domain cannot be verified.
 export const OWNER_EMAIL = (process.env.SENTINEL_OWNER_EMAIL || 'owner@example.invalid').trim().toLowerCase();
@@ -18,7 +19,7 @@ export function resolveAccess(user: DbRow | null, plans: ManagedPlan[], now = Da
     if (user.status !== 'active')
         return base;
     if (user.role === 'owner' || user.role === 'admin' || user.role === 'support')
-        return { ...base, plan: 'Pro', source: 'staff', marketLimit: 500, timeframes: ['1m', '5m', '15m', '30m', '1h', '4h', '12h', '1d'], social: true };
+        return { ...base, plan: 'Pro', source: 'staff', marketLimit: 500, timeframes: [...TIMEFRAMES], social: true };
     let id: string | null = null, source: AccessProfile['source'] = 'none', end: number | null = null;
     if (user.grant_plan && user.grant_until > now) {
         id = user.grant_plan;
@@ -40,8 +41,8 @@ export function resolveAccess(user: DbRow | null, plans: ManagedPlan[], now = Da
 }
 export function canEdit(role: string) { return role === 'owner' || role === 'admin'; }
 export function validateTimeframes(value: unknown): string[] {
-    const all = ['1m', '5m', '15m', '30m', '1h', '4h', '12h', '1d'];
-    if (!Array.isArray(value) || !value.length || value.length > 8 || new Set(value).size !== value.length || value.some(x => !all.includes(x)))
+    const all: string[] = TIMEFRAMES;
+    if (!Array.isArray(value) || !value.length || value.length > all.length || new Set(value).size !== value.length || value.some(x => !all.includes(x)))
         throw new AccessError('Choose valid timeframes.', 400);
     return value;
 }

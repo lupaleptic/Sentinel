@@ -172,14 +172,15 @@ const formatPrice = (price: number) =>
   price.toLocaleString(undefined, { maximumFractionDigits: price >= 100 ? 2 : price >= 1 ? 4 : 8 });
 // Time-axis label format follows the span the chart covers (60 candles).
 const AXIS_FORMAT: Record<Timeframe, Intl.DateTimeFormatOptions> = {
-  "1m": { hour: "2-digit", minute: "2-digit", hourCycle: "h23" },
+  "3m": { hour: "2-digit", minute: "2-digit", hourCycle: "h23" },
   "5m": { hour: "2-digit", minute: "2-digit", hourCycle: "h23" },
   "15m": { hour: "2-digit", minute: "2-digit", hourCycle: "h23" },
   "30m": { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" },
   "1h": { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" },
   "4h": { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" },
-  "12h": { day: "numeric", month: "short" },
+  "8h": { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" },
   "1d": { day: "numeric", month: "short" },
+  "3d": { day: "numeric", month: "short", year: "2-digit" },
 };
 const AXIS_TICKS = 5;
 function axisLabels(count: number, endTime: number | null, timeframe: Timeframe) {
@@ -257,8 +258,8 @@ function SignalChart({
   const active = cursor !== null && cursor < timeline.length ? timeline[cursor] : null;
   const xAt = (i: number) => 12 + (i / Math.max(1, count - 1)) * 676;
   const tooltipFormat = useMemo(
-    () => new Intl.DateTimeFormat(undefined, timeframe === "1d" || timeframe === "12h"
-      ? { weekday: "short", day: "numeric", month: "short", year: "numeric", ...(timeframe === "12h" ? { hour: "2-digit", minute: "2-digit", hourCycle: "h23" } : {}) }
+    () => new Intl.DateTimeFormat(undefined, timeframe === "1d" || timeframe === "3d"
+      ? { weekday: "short", day: "numeric", month: "short", year: "numeric" }
       : { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }),
     [timeframe],
   );

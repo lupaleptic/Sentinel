@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { advanceClosed, createTrendMemory, decideTrend, previewTrend, NEUTRAL } from '../lib/trend-engine.ts';
 
-const minute = 60000;
+const minute = 180000;
 const base = 1788000000000;
 function candle(i, close, previous = close, width = .25) {
   return { openTime: base + i * minute, closeTime: base + (i + 1) * minute - 1,
@@ -17,7 +17,7 @@ function run(candles, memory = createTrendMemory(), offset = 0) {
   const events = [];
   for (let i = 0; i < candles.length; i++) {
     const c = candles[i];
-    const event = advanceClosed(memory, c, 'BTCUSDT', '1m', c.closeTime + 2, offset + i >= 400);
+    const event = advanceClosed(memory, c, 'BTCUSDT', '3m', c.closeTime + 2, offset + i >= 400);
     if (event) events.push(event);
   }
   return { memory, events };
@@ -38,17 +38,17 @@ test('checkpoint recovery produces exactly the same readings, episodes and price
 test('live previews cannot mutate the confirmed reading, history or reference', () => {
   const closed = Array.from({ length: 99 }, (_, i) => candle(i, 200 - i, 200 - i, 1));
   const memory = createTrendMemory();
-  for (const c of closed) advanceClosed(memory, c, 'BTCUSDT', '1m', c.closeTime + 2);
+  for (const c of closed) advanceClosed(memory, c, 'BTCUSDT', '3m', c.closeTime + 2);
   assert.equal(memory.state, 'DOWNTREND');
   const saved = structuredClone(memory);
   const open = { ...candle(99, 400, 101, 1), low: 100, closed: false };
-  const preview = previewTrend(memory, open, '1m');
+  const preview = previewTrend(memory, open, '3m');
   assert.ok(preview);
   assert.notEqual(preview.state, memory.state);
   assert.deepEqual(memory, saved);
-  assert.equal(previewTrend(memory, { ...open, openTime: open.openTime + minute }, '1m'), null);
+  assert.equal(previewTrend(memory, { ...open, openTime: open.openTime + minute }, '3m'), null);
   const resolved = { ...open, high: 401, low: 99, close: 100, closed: true };
-  const event = advanceClosed(memory, resolved, 'BTCUSDT', '1m', resolved.closeTime + 2);
+  const event = advanceClosed(memory, resolved, 'BTCUSDT', '3m', resolved.closeTime + 2);
   if (event) assert.equal(event.price, 100);
   assert.notEqual(memory.activeEvent?.price, 400);
   assert.equal(saved.activeEvent.price, 121);
@@ -71,7 +71,7 @@ test('each period closes on its first state change and keeps its original refere
   }
   assert.equal(new Set(events.map(e => e.id)).size, events.length);
   const memory = createTrendMemory();
-  for (const c of waves(80)) advanceClosed(memory, c, 'BTCUSDT', '1m', c.closeTime + 60000, false);
+  for (const c of waves(80)) advanceClosed(memory, c, 'BTCUSDT', '3m', c.closeTime + 180000, false);
   assert.equal(memory.activeEvent, null, 'warmup never invents an earlier confirmation');
 });
 
@@ -84,12 +84,12 @@ test('neutral ends performance once and either direction starts afresh after a r
     ];
     const candles = closes.map((price, i) => candle(i, price, closes[i - 1] ?? price));
     const memory = createTrendMemory();
-    for (const c of candles.slice(0, 100)) advanceClosed(memory, c, 'BTCUSDT', '1m', c.closeTime + 2);
+    for (const c of candles.slice(0, 100)) advanceClosed(memory, c, 'BTCUSDT', '3m', c.closeTime + 2);
     const first = structuredClone(memory.activeEvent);
     assert.equal(first.state, sign > 0 ? 'UPTREND' : 'DOWNTREND');
     let neutralEvent;
     for (const c of candles.slice(100, 200)) {
-      const event = advanceClosed(memory, c, 'BTCUSDT', '1m', c.closeTime + 2);
+      const event = advanceClosed(memory, c, 'BTCUSDT', '3m', c.closeTime + 2);
       if (event) {
         assert.equal(neutralEvent, undefined, 'the completed result is recorded only once');
         neutralEvent = structuredClone(event);
@@ -105,8 +105,8 @@ test('neutral ends performance once and either direction starts afresh after a r
     const restored = JSON.parse(JSON.stringify(memory));
     let nextTrend;
     for (const c of candles.slice(200)) {
-      const event = advanceClosed(memory, c, 'BTCUSDT', '1m', c.closeTime + 2);
-      assert.deepEqual(advanceClosed(restored, c, 'BTCUSDT', '1m', c.closeTime + 2), event);
+      const event = advanceClosed(memory, c, 'BTCUSDT', '3m', c.closeTime + 2);
+      assert.deepEqual(advanceClosed(restored, c, 'BTCUSDT', '3m', c.closeTime + 2), event);
       if (!nextTrend && event && event.state !== NEUTRAL) nextTrend = event;
     }
     assert.deepEqual(restored, memory, 'reloading during neutral preserves the completed result');
@@ -126,11 +126,11 @@ test('a direct reversal closes and starts periods at the same completed candle',
   const memory = createTrendMemory();
   for (let i = 0; i < 100; i++) {
     const c = candle(i, 100 + sign * i * .1);
-    advanceClosed(memory, c, 'BTCUSDT', '1m', c.closeTime + 2);
+    advanceClosed(memory, c, 'BTCUSDT', '3m', c.closeTime + 2);
   }
   const first = structuredClone(memory.activeEvent);
   const c = candle(100, sign > 0 ? 1 : 200, memory.last.close);
-  const event = advanceClosed(memory, c, 'BTCUSDT', '1m', c.closeTime + 2);
+  const event = advanceClosed(memory, c, 'BTCUSDT', '3m', c.closeTime + 2);
   assert.equal(event.state, sign > 0 ? 'DOWNTREND' : 'UPTREND');
   assert.equal(event.startsPerformance, true);
   assert.equal(event.endedEventId, first.id);
@@ -145,14 +145,14 @@ test('a provisional neutral preview cannot end a confirmed performance period', 
   const memory = createTrendMemory();
   for (let i = 0; i < 100; i++) {
     const c = candle(i, 100 + i * .1);
-    advanceClosed(memory, c, 'BTCUSDT', '1m', c.closeTime + 2);
+    advanceClosed(memory, c, 'BTCUSDT', '3m', c.closeTime + 2);
   }
   const saved = structuredClone(memory);
   const open = { ...candle(100, 107, memory.last.close), closed: false };
-  assert.equal(previewTrend(memory, open, '1m').state, NEUTRAL);
+  assert.equal(previewTrend(memory, open, '3m').state, NEUTRAL);
   assert.deepEqual(memory, saved);
   const closed = { ...open, closed: true, close: 110, high: 111 };
-  assert.equal(advanceClosed(memory, closed, 'BTCUSDT', '1m', closed.closeTime + 2), null);
+  assert.equal(advanceClosed(memory, closed, 'BTCUSDT', '3m', closed.closeTime + 2), null);
   assert.deepEqual(memory.activeEvent, saved.activeEvent);
 });
 
@@ -160,7 +160,7 @@ test('an initial neutral period never invents a performance starting point', () 
   const memory = createTrendMemory();
   for (let i = 0; i < 150; i++) {
     const c = candle(i, 100, 100, 0);
-    assert.equal(advanceClosed(memory, c, 'BTCUSDT', '1m', c.closeTime + 2), null);
+    assert.equal(advanceClosed(memory, c, 'BTCUSDT', '3m', c.closeTime + 2), null);
     assert.equal(memory.activeEvent, null);
   }
   assert.equal(memory.state, NEUTRAL);
@@ -171,10 +171,10 @@ test('invalid, repeated, missing and unfinished candles cannot alter a saved che
   const saved = structuredClone(memory);
   const next = waves(102)[100];
   for (const bad of [memory.last, { ...next, closed: false }, { ...next, close: NaN }, waves(102)[101]]) {
-    assert.throws(() => advanceClosed(memory, bad, 'BTCUSDT', '1m', base + 200 * minute));
+    assert.throws(() => advanceClosed(memory, bad, 'BTCUSDT', '3m', base + 200 * minute));
     assert.deepEqual(memory, saved);
   }
-  assert.throws(() => advanceClosed(memory, next, 'BTCUSDT', '1m', next.closeTime));
+  assert.throws(() => advanceClosed(memory, next, 'BTCUSDT', '3m', next.closeTime));
   assert.deepEqual(memory, saved);
 });
 

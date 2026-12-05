@@ -15,8 +15,8 @@ const almost = (actual, expected, tolerance = 1e-9) =>
     `${actual} != ${expected}`,
   );
 const candle = (i, closed = true) => ({
-  openTime: i * 60000,
-  closeTime: (i + 1) * 60000 - 1,
+  openTime: i * 180000,
+  closeTime: (i + 1) * 180000 - 1,
   open: 100,
   high: 102,
   low: 99,
@@ -28,35 +28,35 @@ test("closure timestamp belongs to the resolved transition, not an ordinary late
   const candles = Array.from({ length: 100 }, (_, i) => candle(i, i < 99));
   const data = {
     symbol: "BTCUSDT",
-    interval: "1m",
+    interval: "3m",
     candles,
-    fetchedAt: 99.5 * 60000,
+    fetchedAt: 99.5 * 180000,
   };
   const values = candles.map((_, i) => (i < 90 ? -1 : 1));
-  assert.equal(lastTransitionClose(data, values), 91 * 60000);
+  assert.equal(lastTransitionClose(data, values), 91 * 180000);
   values[99] = -1; // This new crossing is still open.
-  assert.equal(lastTransitionClose(data, values), 91 * 60000);
+  assert.equal(lastTransitionClose(data, values), 91 * 180000);
   candles[99].closed = true;
-  assert.equal(lastTransitionClose(data, values), 100 * 60000);
+  assert.equal(lastTransitionClose(data, values), 100 * 180000);
 });
 test("saved reversals preserve closure time and references from other markets cannot supply it", () => {
   const candles = Array.from({ length: 100 }, (_, i) => candle(i, i < 99));
   const data = {
     symbol: "BTCUSDT",
-    interval: "1m",
+    interval: "3m",
     candles,
-    fetchedAt: 99.5 * 60000,
+    fetchedAt: 99.5 * 180000,
   };
   const values = candles.map(() => 1);
   const reference = {
     symbol: "BTCUSDT",
-    interval: "1m",
-    candleOpenTime: 95 * 60000,
-    recordedAt: 95.5 * 60000,
+    interval: "3m",
+    candleOpenTime: 95 * 180000,
+    recordedAt: 95.5 * 180000,
     price: 100,
   };
   assert.equal(lastTransitionClose(data, values), null);
-  assert.equal(lastTransitionClose(data, values, reference), 96 * 60000);
+  assert.equal(lastTransitionClose(data, values, reference), 96 * 180000);
   assert.equal(
     lastTransitionClose(data, values, { ...reference, symbol: "TONUSDT" }),
     null,
@@ -64,21 +64,21 @@ test("saved reversals preserve closure time and references from other markets ca
   assert.equal(
     lastTransitionClose(data, values, {
       ...reference,
-      candleOpenTime: 99 * 60000,
+      candleOpenTime: 99 * 180000,
     }),
     null,
   );
 });
 test("stream updates preserve closure, reject gaps and do not overwrite history with older bars", () => {
   const h = [candle(0), candle(1, false)];
-  assert.equal(mergeCandle(h, candle(3), "1m"), null);
-  assert.equal(mergeCandle(h, candle(2, false), "1m"), null);
-  const closed = mergeCandle(h, candle(1), "1m");
-  assert.equal(mergeCandle(closed, candle(1, false), "1m"), closed);
-  assert.equal(mergeCandle(closed, candle(0), "1m"), closed);
-  assert.equal(mergeCandle(closed, candle(2, false), "1m").length, 3);
+  assert.equal(mergeCandle(h, candle(3), "3m"), null);
+  assert.equal(mergeCandle(h, candle(2, false), "3m"), null);
+  const closed = mergeCandle(h, candle(1), "3m");
+  assert.equal(mergeCandle(closed, candle(1, false), "3m"), closed);
+  assert.equal(mergeCandle(closed, candle(0), "3m"), closed);
+  assert.equal(mergeCandle(closed, candle(2, false), "3m").length, 3);
 });
-function rows(tf = "1m") {
+function rows(tf = "3m") {
   return Array.from({ length: 100 }, (_, i) => [
     i * INTERVAL_MS[tf],
     "100",
@@ -98,24 +98,24 @@ test("all supported timeframes preserve real candle timestamps", () => {
   }
 });
 test("payload validation rejects malformed, missing, unordered and mismatched market data", () => {
-  const now = 99.5 * 60000;
+  const now = 99.5 * 180000;
   for (const mutate of [
     (r) => (r[0][4] = null),
     (r) => (r[0][2] = 98),
-    (r) => (r[20][0] += 60000),
+    (r) => (r[20][0] += 180000),
     (r) => (r[0][4] = ""),
     (r) => r.splice(20, 1),
   ]) {
     const r = rows();
     mutate(r);
-    assert.throws(() => parseKlines(r, "BTCUSDT", "1m", now));
+    assert.throws(() => parseKlines(r, "BTCUSDT", "3m", now));
   }
-  const data = parseKlines(rows(), "BTCUSDT", "1m", now);
-  assert.throws(() => validateMarketData(data, "ETHUSDT", "1m"));
+  const data = parseKlines(rows(), "BTCUSDT", "3m", now);
+  assert.throws(() => validateMarketData(data, "ETHUSDT", "3m"));
   assert.throws(() => validateMarketData(data, "BTCUSDT", "1h"));
-  assert.throws(() => validateMarketData({ ...data, marketSource: 'binance-usdm-perpetual-v1' }, "BTCUSDT", "1m"));
-  assert.equal(validateMarketData(data, "BTCUSDT", "1m"), data);
-  assert.throws(() => parseKlines(rows(), "BTCUSDT", "1m", 200 * 60000));
+  assert.throws(() => validateMarketData({ ...data, marketSource: 'binance-usdm-perpetual-v1' }, "BTCUSDT", "3m"));
+  assert.equal(validateMarketData(data, "BTCUSDT", "3m"), data);
+  assert.throws(() => parseKlines(rows(), "BTCUSDT", "3m", 200 * 180000));
 });
 test("DOGS and TON remain in the market universe", () => {
   assert.ok(PAIRS.some((p) => p.symbol === "DOGSUSDT"));

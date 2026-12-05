@@ -2,14 +2,14 @@
 // It runs from the smallest timeframe (left) to the selected one (right).
 // Height is each timeframe's live momentum (open candle included), from −1
 // (strong down) to +1 (strong up); colour is its live trend: green uptrend,
-// blue no confirmed trend, red downtrend. When the 1-minute turns up, the left
+// blue no confirmed trend, red downtrend. When the 3-minute turns up, the left
 // of the line lifts and turns green while the selected timeframe stays put.
 import type { Timeframe } from './config.ts';
 import type { Candle } from './market-data.ts';
 import { decideTrend, type TrendState } from './trend-engine.ts';
 import type { StrategyParameters } from './strategy-config.ts';
 
-export const SMALL_TO_LARGE: Timeframe[] = ['1m', '5m', '15m', '30m', '1h', '4h', '12h', '1d'];
+export const SMALL_TO_LARGE: Timeframe[] = ['3m', '5m', '15m', '30m', '1h', '4h', '8h', '1d', '3d'];
 
 // `earlier` is the same timeframe's momentum a few candles back: the dashed
 // line, so the gap shows whether momentum is building or fading.

@@ -1,10 +1,10 @@
 // The runtime catalog for the static web preview. It mirrors the defaults in
 // sql/fresh-install.sql: every market and timeframe is open, Social Pulse is off.
-import { PAIRS, INTERVAL_MS, type Timeframe } from './config.ts';
+import { PAIRS, TIMEFRAMES } from './config.ts';
 import { DEFAULT_STRATEGY } from './strategy-config.ts';
 import type { RuntimeCatalog } from './admin-types.ts';
 
-const ALL = Object.keys(INTERVAL_MS) as Timeframe[];
+const ALL = TIMEFRAMES;
 
 export const STATIC_CATALOG: RuntimeCatalog = {
   markets: PAIRS.map((p, i) => ({

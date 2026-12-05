@@ -5,7 +5,7 @@
 // perpetual candles from a second exchange that does. This module only
 // translates one native page request into that exchange's API and answers in
 // the same shape, so fetchMexcKlines keeps doing all validation, paging, gap
-// checks and 12h aggregation unchanged.
+// checks and 3m / 3d aggregation unchanged.
 import { fetchMexcKlines } from './mexc-feed.ts';
 import { marketKlinesUrl } from './market-source.ts';
 import { parseKlines } from './market-data.ts';
@@ -13,7 +13,7 @@ import { INTERVAL_MS, type Timeframe } from './config.ts';
 
 export const BROWSER_REST = 'https://api.gateio.ws';
 const INTERVALS: Record<string, string> = {
-  Min1: '1m', Min5: '5m', Min15: '15m', Min30: '30m', Min60: '1h', Hour4: '4h', Day1: '1d',
+  Min1: '1m', Min5: '5m', Min15: '15m', Min30: '30m', Min60: '1h', Hour4: '4h', Hour8: '8h', Day1: '1d',
 };
 
 type GateCandle = { t: number; o: string; h: string; l: string; c: string; v?: number };

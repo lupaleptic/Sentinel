@@ -3680,3 +3680,13 @@ img {
 .performance-row .movement-info { position: static; }
 @media (max-width: 1080px) { .performance-row .movement-percentage { font-size: 2rem; } }
 @media (max-width: 600px) { .performance-row { padding-bottom: 16px; } .performance-row .movement-percentage { font-size: 1.75rem; } }
+
+/* Timeframes, largest first: 5 in every plan, then 4 for Plus and Pro. Every
+   button is the same width on one row; each group sizes to its own count. */
+.timeframe-group {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.timeframe-buttons > .timeframe-group:first-child { flex: 5 1 0; }
+.timeframe-buttons > .timeframe-group:not(:first-child) { flex: 4 1 0; }

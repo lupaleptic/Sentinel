@@ -65,37 +65,37 @@ const props = {
   onLocked() {},
 };
 
-test("all eight timeframes show independent trends; the selected chart shares its existing feed", () => {
-  globalThis.timeframeCatalog={access:{timeframes:["1m","5m","15m","30m","1h","4h","12h","1d"]}};
+test("all nine timeframes show independent trends; the selected chart shares its existing feed", () => {
+  globalThis.timeframeCatalog={access:{timeframes:["3d","1d","8h","4h","1h","30m","15m","5m","3m"]}};
   const calls = [];
   globalThis.timeframeTestFeed = (symbol, timeframe, options) => {
     calls.push({ symbol, timeframe, options });
     return {
-      snapshot: snapshot(timeframe === "4h" ? 1 : timeframe === "12h" ? -1 : 0),
-      state: timeframe === "30m" ? "UNAVAILABLE" : timeframe === "4h" ? "UPTREND" : timeframe === "12h" ? "DOWNTREND" : "NO CONFIRMED TREND",
+      snapshot: snapshot(timeframe === "4h" ? 1 : timeframe === "8h" ? -1 : 0),
+      state: timeframe === "30m" ? "UNAVAILABLE" : timeframe === "4h" ? "UPTREND" : timeframe === "8h" ? "DOWNTREND" : "NO CONFIRMED TREND",
       stale: timeframe === "30m",
       loading: false,
     };
   };
   const html = renderToStaticMarkup(createElement(TimeframeButtons, props));
-  assert.equal((html.match(/<button /g) ?? []).length, 8);
+  assert.equal((html.match(/<button /g) ?? []).length, 9);
   assert.deepEqual(
     [...html.matchAll(/<span>([0-9]+[MHD])<\/span>/g)].map((match) => match[1]),
-    ["1M", "5M", "15M", "30M", "1H", "4H", "12H", "1D"],
+    ["3D", "1D", "8H", "4H", "1H", "30M", "15M", "5M", "3M"],
   );
   assert.equal((html.match(/aria-pressed="true"/g) ?? []).length, 1);
   for (const label of Object.values(TF_LABEL))
     assert.match(html, new RegExp(`>${label}</span>`));
   assert.match(html, /1H: Downtrend/);
   assert.match(html, /4H: Uptrend/);
-  assert.match(html, /12H: Downtrend/);
+  assert.match(html, /8H: Downtrend/);
   assert.match(html, /1D: No confirmed trend/);
   assert.match(html, /30M: Data unavailable or delayed/);
   for (const tone of ["up", "down", "undecided", "unavailable"])
     assert.match(html, new RegExp(`timeframe-dot ${tone}`));
   assert.match(html, /timeframe-divider/);
-  assert.equal(calls.length, 7);
-  assert.equal(new Set(calls.map((call) => call.timeframe)).size, 7);
+  assert.equal(calls.length, 8);
+  assert.equal(new Set(calls.map((call) => call.timeframe)).size, 8);
   assert.ok(
     calls.every(
       (call) =>
@@ -110,7 +110,7 @@ test("included buttons select a timeframe; locked paid buttons open membership w
   let picked = null,
     upgrades = 0;
   const make = (tier) => {
-    globalThis.timeframeCatalog={access:{timeframes:tier==="Starter"?["1h","4h","12h","1d"]:["1m","5m","15m","30m","1h","4h","12h","1d"]}};
+    globalThis.timeframeCatalog={access:{timeframes:tier==="Starter"?["3d","1d","8h","4h","1h"]:["3d","1d","8h","4h","1h","30m","15m","5m","3m"]}};
     return TimeframeButtons({
       ...props,
       tier,
@@ -130,13 +130,13 @@ test("included buttons select a timeframe; locked paid buttons open membership w
   const starter = buttons(make("Starter"));
   starter.find((button) => button.props.timeframe === "4h").props.onClick();
   assert.equal(picked, "4h");
-  starter.find((button) => button.props.timeframe === "1m").props.onClick();
+  starter.find((button) => button.props.timeframe === "3m").props.onClick();
   assert.equal(picked, "4h");
   assert.equal(upgrades, 1);
   for (const tier of ["Plus", "Pro"]) {
     const paid = buttons(make(tier));
     assert.ok(paid.every((button) => !button.props.locked));
-    paid.find((button) => button.props.timeframe === "1m").props.onClick();
-    assert.equal(picked, "1m");
+    paid.find((button) => button.props.timeframe === "3m").props.onClick();
+    assert.equal(picked, "3m");
   }
 });

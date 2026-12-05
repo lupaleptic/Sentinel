@@ -1,6 +1,14 @@
 import { INTERVAL_MS, type Timeframe } from './config.ts';
 import { MARKET_REST } from './market-source.ts';
 
+// The exchange interval each timeframe is read from, and how many of its
+// candles make one Sentinel candle. 3M and 3D are built from 1M and 1D candles,
+// aligned to the Unix epoch (UTC).
+const NATIVE: Record<Timeframe, [string, number]> = {
+  '3m': ['Min1', 3], '5m': ['Min5', 1], '15m': ['Min15', 1], '30m': ['Min30', 1], '1h': ['Min60', 1],
+  '4h': ['Hour4', 1], '8h': ['Hour8', 1], '1d': ['Day1', 1], '3d': ['Day1', 3],
+};
+
 // Normalize MEXC perpetual futures arrays, seconds and 2,000-candle pages once,
 // before candles enter Sentinel's existing strategy or shared history.
 export async function fetchMexcKlines(input: Parameters<typeof fetch>[0], init?: RequestInit,
@@ -12,9 +20,8 @@ export async function fetchMexcKlines(input: Parameters<typeof fetch>[0], init?:
   if (request.origin !== MARKET_REST || request.pathname !== `/api/v1/contract/kline/${symbol}` ||
       !Object.hasOwn(INTERVAL_MS, interval) || !/^[A-Z0-9]{2,25}_USDT$/.test(symbol) ||
       !Number.isInteger(limit) || limit < 1 || limit > 1000) throw new Error('Invalid futures history request');
-  const duration = INTERVAL_MS[interval], ratio = interval === '12h' ? 3 : 1;
+  const duration = INTERVAL_MS[interval], [nativeInterval, ratio] = NATIVE[interval];
   const baseDuration = duration / ratio;
-  const nativeInterval = { '1m':'Min1', '5m':'Min5', '15m':'Min15', '30m':'Min30', '1h':'Min60', '4h':'Hour4', '12h':'Hour4', '1d':'Day1' }[interval];
   const end = Math.min(Number(request.searchParams.get('endTime') ?? Date.now()), Date.now());
   const start = Number(request.searchParams.get('startTime') ?? Math.max(0, Math.floor(end / duration) * duration - (limit - 1) * duration));
   if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || start % duration || end < start)
@@ -61,11 +68,11 @@ export async function fetchMexcKlines(input: Parameters<typeof fetch>[0], init?:
   }
   const aggregated: unknown[][] = [];
   for (const [boundary, group] of groups) {
-    // A new listing can begin midway through a 12-hour interval.
+    // A new listing can begin midway through a combined interval.
     if (Number(group[0][0]) !== boundary && aggregated.length === 0) continue;
-    const expected = Math.min(3, Math.floor((until - boundary) / baseDuration) + 1);
+    const expected = Math.min(ratio, Math.floor((until - boundary) / baseDuration) + 1);
     if (group.length !== expected || group.some((row, i) => Number(row[0]) !== boundary + i * baseDuration))
-      throw new Error('Incomplete 12-hour futures candle');
+      throw new Error('Incomplete combined futures candle');
     aggregated.push([boundary, group[0][1], Math.max(...group.map(r=>Number(r[2]))),
       Math.min(...group.map(r=>Number(r[3]))), group.at(-1)![4], 0, boundary + duration - 1]);
   }

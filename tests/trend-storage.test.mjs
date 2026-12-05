@@ -53,7 +53,7 @@ const { loadTrend } = await import('../db/trends.ts');
 // A separately loaded module has its own in-memory dedupe, as another Worker isolate does.
 const { loadTrend: otherIsolate } = await import('../db/trends.ts?isolate=other');
 const { recordFeedHealth, marketRow } = await import('../db/admin-store.ts');
-const minute = 60000;
+const minute = 300000;
 let now = 1789000020000;
 let providerCalls = 0;
 function provider(input) {
@@ -61,24 +61,24 @@ function provider(input) {
   const url = new URL(input), duration = url.searchParams.get('interval') === 'Min60' ? 3600000 : minute;
   assert.equal(url.origin, MARKET_REST);
   assert.match(url.pathname, /^\/api\/v1\/contract\/kline\/[A-Z0-9]+_USDT$/);
-  assert.ok(['Min1', 'Min60'].includes(url.searchParams.get('interval')));
+  assert.ok(['Min5', 'Min60'].includes(url.searchParams.get('interval')));
   const from = Number(url.searchParams.get('start')) * 1000;
   const end = Number(url.searchParams.get('end')) * 1000;
   const rows = [];
   for (let time = from; time <= end && rows.length < 2000; time += duration) {
-    const close = 200 + 20 * Math.sin(time / duration / 12);
+    const close = 200 + 20 * Math.sin(time / duration / 5);
     rows.push([time, String(close), String(close + 1), String(close - 1), String(close), '1', time + duration, String(close)]);
   }
   return Promise.resolve(Response.json(futuresBody(rows)));
 }
-function persisted(symbol, interval = '1m') {
+function persisted(symbol, interval = '5m') {
   return sqlite.prepare('SELECT revision, payload FROM trend_streams WHERE symbol = ? AND interval = ? AND version = ?').get(symbol, interval, storageKey(TREND_VERSION));
 }
 
 test('shared recovery is deterministic, cached by completed interval and isolated by market and timeframe', async t => {
   t.mock.method(Date, 'now', () => now);
   t.mock.method(globalThis, 'fetch', provider);
-  const first = await loadTrend('BTCUSDT', '1m');
+  const first = await loadTrend('BTCUSDT', '5m');
   assert.equal(first.marketSource, MARKET_SOURCE);
   assert.equal(JSON.parse(persisted('BTCUSDT').payload).marketSource, STORED_SOURCE);
   assert.equal(first.through, Math.floor(now / minute) * minute);
@@ -86,11 +86,11 @@ test('shared recovery is deterministic, cached by completed interval and isolate
   assert.ok(first.events.every(e => e.version === TREND_VERSION));
   assert.ok(first.events.some(e => e.source === 'recovered'));
   const calls = providerCalls;
-  assert.deepEqual(await otherIsolate('BTCUSDT', '1m'), first);
+  assert.deepEqual(await otherIsolate('BTCUSDT', '5m'), first);
   assert.equal(providerCalls, calls, 'other visitors reuse the same saved closed-candle reading');
   const revision = persisted('BTCUSDT').revision;
   now += 180 * minute;
-  const recovered = await loadTrend('BTCUSDT', '1m');
+  const recovered = await loadTrend('BTCUSDT', '5m');
   assert.equal(recovered.through, Math.floor(now / minute) * minute);
   assert.equal(recovered.memory.count, first.memory.count + 180);
   assert.equal(persisted('BTCUSDT').revision, revision + 1);
@@ -113,7 +113,7 @@ test('parallel isolates publish one canonical checkpoint and no duplicate events
     }
     return provider(input);
   });
-  const [a, b] = await Promise.all([loadTrend('DOGSUSDT', '1m'), otherIsolate('DOGSUSDT', '1m')]);
+  const [a, b] = await Promise.all([loadTrend('DOGSUSDT', '5m'), otherIsolate('DOGSUSDT', '5m')]);
   assert.deepEqual(a, b);
   assert.equal(persisted('DOGSUSDT').revision, 1);
   const count = sqlite.prepare("SELECT COUNT(*) AS n, COUNT(DISTINCT id) AS distinct_n FROM trend_events WHERE symbol = 'DOGSUSDT'").get();
@@ -124,16 +124,16 @@ test('parallel isolates publish one canonical checkpoint and no duplicate events
 test('failed event/checkpoint transaction rolls back fully and a retry recovers without duplicates', async t => {
   t.mock.method(Date, 'now', () => now);
   t.mock.method(globalThis, 'fetch', provider);
-  await loadTrend('BNBUSDT', '1m');
+  await loadTrend('BNBUSDT', '5m');
   const before = persisted('BNBUSDT');
   const events = sqlite.prepare("SELECT COUNT(*) AS n FROM trend_events WHERE symbol = 'BNBUSDT'").get().n;
   now += 100 * minute;
   failUpdate = true;
-  await assert.rejects(loadTrend('BNBUSDT', '1m'), /Storage unavailable/);
+  await assert.rejects(loadTrend('BNBUSDT', '5m'), /Storage unavailable/);
   assert.deepEqual(persisted('BNBUSDT'), before);
   assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM trend_events WHERE symbol = 'BNBUSDT'").get().n, events);
   failUpdate = false;
-  const recovered = await loadTrend('BNBUSDT', '1m');
+  const recovered = await loadTrend('BNBUSDT', '5m');
   assert.equal(recovered.through, Math.floor(now / minute) * minute);
   assert.ok(sqlite.prepare("SELECT COUNT(*) AS n FROM trend_events WHERE symbol = 'BNBUSDT'").get().n > events);
 });
@@ -142,29 +142,29 @@ test('provider errors leave the saved record untouched and failed requests can r
   t.mock.method(Date, 'now', () => now);
   const before = persisted('BTCUSDT');
   t.mock.method(globalThis, 'fetch', async () => new Response('Unavailable', { status: 503 }));
-  await assert.rejects(loadTrend('BTCUSDT', '1m'));
+  await assert.rejects(loadTrend('BTCUSDT', '5m'));
   assert.deepEqual(persisted('BTCUSDT'), before);
   t.mock.method(globalThis, 'fetch', provider);
-  assert.equal((await loadTrend('BTCUSDT', '1m')).through, Math.floor(now / minute) * minute);
+  assert.equal((await loadTrend('BTCUSDT', '5m')).through, Math.floor(now / minute) * minute);
 });
 
 test('neutral closes the shared period and reloads preserve its fixed result', async t => {
   t.mock.method(Date, 'now', () => now);
   t.mock.method(globalThis, 'fetch', provider);
-  let result = await loadTrend('SOLUSDT', '1m');
+  let result = await loadTrend('SOLUSDT', '5m');
   for (let i = 0; i < 80 && !result.memory.activeEvent; i++) {
     now += minute;
-    result = await loadTrend('SOLUSDT', '1m');
+    result = await loadTrend('SOLUSDT', '5m');
   }
   const start = structuredClone(result.memory.activeEvent);
   assert.ok(start);
   for (let i = 0; i < 80 && result.memory.state !== 'NO CONFIRMED TREND'; i++) {
     now += minute;
-    result = await loadTrend('SOLUSDT', '1m');
+    result = await loadTrend('SOLUSDT', '5m');
   }
   assert.equal(result.memory.state, 'NO CONFIRMED TREND');
   assert.equal(result.memory.activeEvent, null);
-  assert.deepEqual(await otherIsolate('SOLUSDT', '1m'), result);
+  assert.deepEqual(await otherIsolate('SOLUSDT', '5m'), result);
   const period = performancePeriods(result.events).find(p => p.start.id === start.id);
   assert.ok(period.end);
   const ending = structuredClone(period.end);
@@ -173,14 +173,14 @@ test('neutral closes the shared period and reloads preserve its fixed result', a
   assert.ok(performancePeriods(result.events).every(p => p.end), 'neutral leaves no ongoing period');
   for (let i = 0; i < 80 && !result.memory.activeEvent; i++) {
     now += minute;
-    result = await loadTrend('SOLUSDT', '1m');
+    result = await loadTrend('SOLUSDT', '5m');
     assert.deepEqual(performancePeriods(result.events).find(p => p.start.id === start.id).end, ending);
   }
   const next = result.memory.activeEvent;
   assert.notEqual(next.id, start.id);
   assert.equal(next.endedEventId, null);
   assert.ok(next.confirmedAt > ending.confirmedAt);
-  assert.deepEqual(await otherIsolate('SOLUSDT', '1m'), result);
+  assert.deepEqual(await otherIsolate('SOLUSDT', '5m'), result);
 });
 
 test('old continuous-period checkpoints remain separate from rebuilt neutral-ending history', async t => {
@@ -188,8 +188,8 @@ test('old continuous-period checkpoints remain separate from rebuilt neutral-end
   t.mock.method(globalThis, 'fetch', provider);
   const oldPayload = JSON.stringify({ memory: { version: 'sentinel-2026-09-v4', state: 'NO CONFIRMED TREND', activeEvent: { id: 'old-continuous' } } });
   sqlite.prepare('INSERT INTO trend_streams (symbol, interval, version, revision, payload) VALUES (?, ?, ?, ?, ?)')
-    .run('ADAUSDT', '1m', 'sentinel-2026-09-v4', 1, oldPayload);
-  const result = await loadTrend('ADAUSDT', '1m');
+    .run('ADAUSDT', '5m', 'sentinel-2026-09-v4', 1, oldPayload);
+  const result = await loadTrend('ADAUSDT', '5m');
   assert.equal(result.version, TREND_VERSION);
   assert.ok(result.events.every(event => event.version === TREND_VERSION));
   assert.equal(sqlite.prepare('SELECT payload FROM trend_streams WHERE symbol = ? AND version = ?').get('ADAUSDT', 'sentinel-2026-09-v4').payload, oldPayload);
@@ -201,8 +201,8 @@ test('MEXC preserves same-strategy Binance records and rejects wrong-source chec
   const legacy = JSON.stringify({ memory: { version: TREND_VERSION }, originalProvider: 'Binance' });
   const insert = sqlite.prepare('INSERT INTO trend_streams (symbol, interval, version, revision, payload) VALUES (?, ?, ?, ?, ?)');
   for (const version of [TREND_VERSION, `binance-usdm-perpetual-v1:${TREND_VERSION}`, `mexc-spot-v1:${TREND_VERSION}`])
-    insert.run('SAGAUSDT', '1m', version, 7, legacy);
-  const result = await loadTrend('SAGAUSDT', '1m');
+    insert.run('SAGAUSDT', '5m', version, 7, legacy);
+  const result = await loadTrend('SAGAUSDT', '5m');
   assert.equal(result.marketSource, MARKET_SOURCE);
   assert.equal(result.version, TREND_VERSION);
   assert.equal(result.symbol, 'SAGAUSDT');
@@ -210,19 +210,19 @@ test('MEXC preserves same-strategy Binance records and rejects wrong-source chec
   assert.ok(event);
   assert.ok(sqlite.prepare('SELECT id FROM trend_events WHERE id=?').get(storageKey(event.id)));
   sqlite.prepare('INSERT INTO trend_events (id,symbol,interval,version,confirmed_at,payload) VALUES (?,?,?,?,?,?)')
-    .run(event.id, 'SAGAUSDT', '1m', TREND_VERSION, event.confirmedAt, '{"legacyEvent":true}');
-  assert.deepEqual(await otherIsolate('SAGAUSDT', '1m'), result);
+    .run(event.id, 'SAGAUSDT', '5m', TREND_VERSION, event.confirmedAt, '{"legacyEvent":true}');
+  assert.deepEqual(await otherIsolate('SAGAUSDT', '5m'), result);
   for (const version of [TREND_VERSION, `binance-usdm-perpetual-v1:${TREND_VERSION}`, `mexc-spot-v1:${TREND_VERSION}`])
     assert.equal(sqlite.prepare('SELECT payload FROM trend_streams WHERE symbol=? AND version=?').get('SAGAUSDT', version).payload, legacy);
   const wrongSource = JSON.stringify({ marketSource: 'binance-spot-v1', memory: { version: TREND_VERSION } });
-  insert.run('NEARUSDT', '1m', storageKey(TREND_VERSION), 0, wrongSource);
-  await assert.rejects(loadTrend('NEARUSDT', '1m'), /Market source checkpoint mismatch/);
+  insert.run('NEARUSDT', '5m', storageKey(TREND_VERSION), 0, wrongSource);
+  await assert.rejects(loadTrend('NEARUSDT', '5m'), /Market source checkpoint mismatch/);
   assert.equal(persisted('NEARUSDT').payload, wrongSource);
 });
 
 test('feed health and market rows keep logical market identities', async t => {
   t.mock.method(Date, 'now', () => now);
-  const symbol = 'XRPUSDT', interval = '1m';
+  const symbol = 'XRPUSDT', interval = '5m';
   sqlite.prepare('INSERT INTO sentinel_feed_health VALUES (?,?,?,?,?,?)').run(symbol, interval, now, null, 'error', 'Legacy provider');
   await recordFeedHealth(symbol, interval, true);
   assert.equal(sqlite.prepare('SELECT status FROM sentinel_feed_health WHERE symbol=?').get(symbol).status, 'error');

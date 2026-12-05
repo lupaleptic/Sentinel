@@ -14,7 +14,7 @@ export function TrainingPage({ onOverview }: { onOverview: () => void }) {
         <section className="page-card guide-start">
           <span className="guide-step">01 / Start here</span>
           <h2>Choose a market. Set your timeframe.</h2>
-          <p>Select a futures market from Markets, then choose a timeframe. The selector runs from 1M to 1D. M means minutes, H means hours, and D means days.</p>
+          <p>Select a futures market from Markets, then choose a timeframe. The selector runs from 3D down to 3M, largest first. M means minutes, H means hours, and D means days.</p>
           <p>Each timeframe has its own reading. A market can show different directions across different timeframes.</p>
           <button className="secondary-button" onClick={onOverview}>Open market overview <Icon name="arrow" /></button>
         </section>
@@ -66,7 +66,7 @@ export function AboutPage({ onNotice }: { onNotice: () => void }) {
       <div className="guide-grid about-details">
         <section className="page-card">
           <h2>Market data</h2>
-          <p>Prices are quoted in USDT for perpetual futures and refresh about every 10 seconds. Confirmed trends use completed candles. Early readings show changes that are still developing. The 12-hour timeframe combines three consecutive 4-hour candles, aligned to UTC.</p>
+          <p>Prices are quoted in USDT for perpetual futures and refresh about every 10 seconds. Confirmed trends use completed candles. Early readings show changes that are still developing. The 3-minute and 3-day timeframes each combine three consecutive candles, aligned to UTC.</p>
         </section>
         <section className="page-card">
           <h2>Social Pulse</h2>
@@ -88,7 +88,7 @@ export function HelpPage({ onSettings, onRetry }: { onSettings: () => void; onRe
       <div className="help-layout">
         <section className="page-card help-questions" aria-label="Common questions">
           <details open><summary>Why is my reading delayed?</summary><p>Sentinel checks the futures feed about every 10 seconds and reconnects automatically. Check your connection, then retry the market feed. A grey timeframe square means a current reading is unavailable.</p></details>
-          {!STATIC_EDITION && <details><summary>Why is a timeframe locked?</summary><p>Starter includes 1H, 4H, 12H, and 1D. Plus and Pro include all timeframes. Explore membership previews in Settings. Changing a preview does not make a purchase.</p></details>}
+          {!STATIC_EDITION && <details><summary>Why is a timeframe locked?</summary><p>Starter includes 3D, 1D, 8H, 4H, and 1H. Plus and Pro add the lower timeframes: 30M, 15M, 5M, and 3M. Explore membership previews in Settings. Changing a preview does not make a purchase.</p></details>}
           <details><summary>Why does price performance show UNMEASURED?</summary><p>There is no active confirmed trend. The previous result ends when the reading changes to No confirmed trend and remains in Recent changes. A new confirmed uptrend or downtrend starts a fresh percentage and timer.</p></details>
           <details><summary>Why is no price reference available?</summary><p>A trend may have started before the available history. Sentinel waits for a known confirmation rather than inventing a starting point. If the history service is delayed, it retries automatically.</p></details>
           <details><summary>Why is Social Pulse empty?</summary><p>{STATIC_EDITION ? "Social Pulse is not part of the web preview. It comes with the full release." : "Social Pulse is available in the Pro preview. Live values require a connected provider. Settings also includes sample values for exploring the interface."}</p></details>

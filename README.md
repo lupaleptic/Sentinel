@@ -62,7 +62,7 @@ npm run typecheck
 npm run lint        # no errors or warnings
 ```
 
-The smoke test (`tests/http-smoke.test.mjs`) starts `next start` on a throwaway database. A test-only preload (`tests/support/synthetic-feed.mjs`) gives it synthetic candles, so it needs no network. It covers: pages render; no provider names leak; guest/locked/1m gates; wrong feed token or version; reproducible shared trend IDs; forged identity headers and tampered cookies ignored; owner bootstrap; staff access; admin page; same-origin mutation guard; Starter 5-vs-6 market limit; and billing disconnected.
+The smoke test (`tests/http-smoke.test.mjs`) starts `next start` on a throwaway database. A test-only preload (`tests/support/synthetic-feed.mjs`) gives it synthetic candles, so it needs no network. It covers: pages render; no provider names leak; guest/locked/3m gates; wrong feed token or version; reproducible shared trend IDs; forged identity headers and tampered cookies ignored; owner bootstrap; staff access; admin page; same-origin mutation guard; Starter 5-vs-6 market limit; and billing disconnected.
 
 ## Environment variables
 

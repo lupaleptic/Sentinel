@@ -64,7 +64,7 @@ export async function renderPerformanceCard(snapshot: PerformanceSnapshot, usern
     const runs: [string, number][] = [["HOUR", 0], ["L", 89.45], ["Y", 104.8], [" PR", 124.64], ["I", 173.8], ["CE PER", 185.31], ["F", 296.28], ["ORMANCE", 314.6]];
     for (const [value, offset] of runs) text(value, headlineX + offset, 583.02, 32.26, 700);
   } else {
-    const labels: Record<Timeframe, string> = { "1m": "1-MINUTE", "5m": "5-MINUTE", "15m": "15-MINUTE", "30m": "30-MINUTE", "1h": "HOURLY", "4h": "4-HOUR", "12h": "12-HOUR", "1d": "DAILY" };
+    const labels: Record<Timeframe, string> = { "3m": "3-MINUTE", "5m": "5-MINUTE", "15m": "15-MINUTE", "30m": "30-MINUTE", "1h": "HOURLY", "4h": "4-HOUR", "8h": "8-HOUR", "1d": "DAILY", "3d": "3-DAY" };
     text(labels[snapshot.timeframe], headlineX, 583.02, 32.26, 805);
     const advance = ctx.measureText(labels[snapshot.timeframe]).width - 124.64;
     const suffix: [string, number][] = [[" PR", 124.64], ["I", 173.8], ["CE PER", 185.31], ["F", 296.28], ["ORMANCE", 314.6]];

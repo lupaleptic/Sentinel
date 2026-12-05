@@ -71,7 +71,7 @@ test('market gates: token, guest preview market/timeframe only', { skip: !built 
   const c = ok.body.candles.at(-2); assert.equal(c.closeTime - c.openTime, 3599999); assert.equal(c.closed, true);
   assert.equal((await json(`/api/market?${q('BTCUSDT', '1h', 'other-feed')}`)).status, 403);
   assert.equal((await json(`/api/market?${q('ETHUSDT', '1h')}`)).status, 401);
-  assert.equal((await json(`/api/market?${q('BTCUSDT', '1m')}`)).status, 401);
+  assert.equal((await json(`/api/market?${q('BTCUSDT', '3m')}`)).status, 401);
   assert.equal((await json(`/api/market?${q('NOPEUSDT', '1h')}`)).status, 404);
 });
 
@@ -92,14 +92,14 @@ test('dev sign-in: foreign origin refused; owner bootstraps once and gets staff 
   const { status, cookie } = await login(OWNER);
   assert.equal(status, 303); assert.match(cookie, /^sentinel_session=/);
   const rt = await json('/api/runtime', { headers: { cookie } });
-  assert.equal(rt.body.access.source, 'staff'); assert.equal(rt.body.access.role, 'owner'); assert.equal(rt.body.access.timeframes.length, 8);
+  assert.equal(rt.body.access.source, 'staff'); assert.equal(rt.body.access.role, 'owner'); assert.equal(rt.body.access.timeframes.length, 9);
   const admin = await json('/api/admin', { headers: { cookie } });
   assert.equal(admin.status, 200); assert.equal(admin.body.actor.role, 'owner'); assert.equal(admin.body.markets.length, 27);
   for (const page of ['/admin', '/account']) {
     const r = await fetch(ORIGIN + page, { headers: { cookie } }); const html = await r.text();
     assert.equal(r.status, 200, `${page} rendered ${r.status}`); assert.doesNotMatch(html, LEAK); assert.match(html, page === '/admin' ? /Control room|Overview/i : /owner@example\.test/);
   }
-  const the = await json(`/api/market?${q('THEUSDT', '1m')}`, { headers: { cookie } });
+  const the = await json(`/api/market?${q('THEUSDT', '3m')}`, { headers: { cookie } });
   assert.equal(the.status, 200);
   // Mutations need same origin + X-Sentinel-Request + JSON.
   const bad = await json('/api/admin', { method: 'POST', headers: { cookie, Origin: ORIGIN, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'market.save' }) });

@@ -5,7 +5,7 @@
 import { futuresBody, futureContract } from '../futures-fixtures.mjs';
 
 const ORIGIN = 'https://api.mexc.com';
-const NATIVE = { Min1: 60000, Min5: 300000, Min15: 900000, Min30: 1800000, Min60: 3600000, Hour4: 14400000, Day1: 86400000 };
+const NATIVE = { Min1: 60000, Min5: 300000, Min15: 900000, Min30: 1800000, Min60: 3600000, Hour4: 14400000, Hour8: 28800000, Day1: 86400000 };
 const realFetch = globalThis.fetch;
 globalThis.__syntheticFeedCalls = 0;
 

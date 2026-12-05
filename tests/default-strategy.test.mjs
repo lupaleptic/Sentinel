@@ -33,9 +33,9 @@ for (const scale of [1, 0.00001, 50000]) test(`engine matches the reference rule
   const memory = createTrendMemory();
   let previous = closes[0], changes = 0;
   closes.forEach((close, i) => {
-    const openTime = 1788000000000 + i * 60000;
-    const c = { openTime, closeTime: openTime + 59999, open: previous, high: Math.max(close, previous), low: Math.min(close, previous), close, closed: true };
-    if (advanceClosed(memory, c, 'BTCUSDT', '1m', c.closeTime + 2)) changes++;
+    const openTime = 1788000000000 + i * 180000;
+    const c = { openTime, closeTime: openTime + 179999, open: previous, high: Math.max(close, previous), low: Math.min(close, previous), close, closed: true };
+    if (advanceClosed(memory, c, 'BTCUSDT', '3m', c.closeTime + 2)) changes++;
     assert.equal(memory.state, expected[i], `candle ${i}`);
     previous = close;
   });

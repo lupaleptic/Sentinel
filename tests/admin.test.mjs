@@ -27,7 +27,7 @@ const userBody=u=>({action:'user.save',id:u.id,email:u.email,name:u.name,role:u.
 function provider(input){
  const url=new URL(input);assert.equal(url.origin,'https://api.mexc.com');
  if(url.pathname.endsWith('/detail/country'))return Response.json({success:true,code:0,data:futureContract(url.searchParams.get('symbol'))});
- const duration={Min1:60000,Min60:3600000}[url.searchParams.get('interval')];assert.ok(duration,'Perpetual futures interval expected');
+ const duration={Min5:300000,Min60:3600000}[url.searchParams.get('interval')];assert.ok(duration,'Perpetual futures interval expected');
  const rows=[];for(let time=Number(url.searchParams.get('start'))*1000;time<=Number(url.searchParams.get('end'))*1000&&rows.length<2000;time+=duration){const price=200+20*Math.sin(time/duration/12);rows.push([time,String(price),String(price+1),String(price-1),String(price),'1',time+duration]);}
  return Response.json(futuresBody(rows));
 }
@@ -46,7 +46,7 @@ test('account grants, expiration and subscription access are separate; grants te
  const plans=await listPlans();const now=Date.now();const u={id:'x',name:'x',role:'user',status:'active',billing_plan:'Starter',billing_status:'active',period_end:now+200000,grant_plan:'Pro',grant_until:now+100000};
  assert.equal(resolveAccess(u,plans,now).plan,'Pro');assert.equal(resolveAccess(u,plans,now+100001).plan,'Starter');assert.equal(resolveAccess(u,plans,now+200001).marketLimit,0);assert.equal(resolveAccess({...u,status:'suspended'},plans,now).marketLimit,0);
  await adminAction({action:'user.save',email:'granted@example.com',name:'Granted',role:'user',status:'active',grantPlan:'Plus',grantUntil:now+86400000,grantReason:'Early subscriber'});
- globalThis.__identity=identity('granted@example.com');const account=await currentAccount();assert.equal(account.role,'user');assert.equal((await runtimeCatalog()).access.plan,'Plus');await requireMarketAccess('SUIUSDT','1m');await assert.rejects(requireMarketAccess('DOGSUSDT','1m'),e=>e.status===403);await assert.rejects(requireAdmin(),e=>e.status===403);owner();
+ globalThis.__identity=identity('granted@example.com');const account=await currentAccount();assert.equal(account.role,'user');assert.equal((await runtimeCatalog()).access.plan,'Plus');await requireMarketAccess('SUIUSDT','5m');await assert.rejects(requireMarketAccess('DOGSUSDT','5m'),e=>e.status===403);await assert.rejects(requireAdmin(),e=>e.status===403);owner();
 });
 test('staff authorization is checked again in each mutation transaction',async()=>{
  await adminAction({action:'user.save',email:'admin@example.com',name:'Admin',role:'admin',status:'active'});globalThis.__identity=identity('admin@example.com');const staff=await currentAccount();
@@ -84,10 +84,10 @@ test('draft preview is isolated; publication and rollback create immutable disti
  t.mock.method(globalThis,'fetch',async input=>provider(input));const live=await publishedStrategy();const saved=await adminAction({action:'strategy.save',name:'Slower momentum',note:'Compare a slower fast period',parameters:{...DEFAULT_PARAMETERS,macdFast:10}});let draft=row('sentinel_strategies',saved.id);const state=row('sentinel_state','global');
  await assert.rejects(adminAction({action:'strategy.publish',id:draft.id,revision:draft.revision,liveRevision:state.revision}),/Preview/);
  const before=sqlite.prepare('SELECT COUNT(*) n FROM trend_events').get().n;
- const result=await adminAction({action:'strategy.preview',id:draft.id,revision:draft.revision,symbol:'BTCUSDT',interval:'1m'});assert.equal(result.preview.candles,1000);assert.equal((await publishedStrategy()).version,live.version);assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM trend_events').get().n,before);
+ const result=await adminAction({action:'strategy.preview',id:draft.id,revision:draft.revision,symbol:'BTCUSDT',interval:'5m'});assert.equal(result.preview.candles,1000);assert.equal((await publishedStrategy()).version,live.version);assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM trend_events').get().n,before);
  draft=row('sentinel_strategies',draft.id);await adminAction({action:'strategy.publish',id:draft.id,revision:draft.revision,liveRevision:state.revision});const published=await publishedStrategy();assert.notEqual(published.version,live.version);assert.equal(published.parameters.macdFast,10);
  await assert.rejects(adminAction({action:'strategy.save',id:published.version,revision:1,name:'No',note:'No',parameters:DEFAULT_PARAMETERS}),/immutable/);
- const fresh=await loadTrend('BTCUSDT','1m',published);assert.ok(fresh.events.every(e=>e.version===published.version&&e.confirmedAt>=published.publishedAt));assert.ok(fresh.coverageFrom>=published.publishedAt);
+ const fresh=await loadTrend('BTCUSDT','5m',published);assert.ok(fresh.events.every(e=>e.version===published.version&&e.confirmedAt>=published.publishedAt));assert.ok(fresh.coverageFrom>=published.publishedAt);
  const current=row('sentinel_state','global'),original=row('sentinel_strategies',DEFAULT_STRATEGY.version);await adminAction({action:'strategy.publish',id:original.id,revision:original.revision,liveRevision:current.revision});assert.deepEqual((await publishedStrategy()).parameters,DEFAULT_PARAMETERS);assert.notEqual((await publishedStrategy()).version,live.version);assert.ok(row('sentinel_strategies',published.version));assert.ok(row('trend_events','historic'));
 });
 test('invalid parameters and cross-origin mutations are rejected',()=>{

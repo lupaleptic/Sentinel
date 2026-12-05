@@ -5,7 +5,7 @@
 import type { Timeframe } from './config.ts';
 import type { IndicatorState } from './signals.ts';
 
-export const TIMEFRAME_ORDER: Timeframe[] = ['1m', '5m', '15m', '30m', '1h', '4h', '12h', '1d'];
+export const TIMEFRAME_ORDER: Timeframe[] = ['3m', '5m', '15m', '30m', '1h', '4h', '8h', '1d', '3d'];
 
 export type Momentum =
   | { kind: 'none' }            // selected timeframe is the smallest

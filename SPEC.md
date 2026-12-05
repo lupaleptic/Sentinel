@@ -33,7 +33,7 @@ Momentum shows how the **smaller** timeframes line up with the selected one. It 
   - *Easing* when it opposes the trend by more than ⅓.
   - *Mixed* otherwise.
 - **Labels with no confirmed trend:** *Leaning up*, *Leaning down* or *Mixed*.
-- **1m:** shows "No smaller timeframe".
+- **3m:** shows "No smaller timeframe".
 - **Locked or missing timeframes:** they are skipped. If none are left, the scale shows "Unavailable".
 - **Display:** a red → blue → green track with a marker.
 
@@ -43,13 +43,13 @@ Momentum shows how the **smaller** timeframes line up with the selected one. It 
 - **Performance period:** a confirmed Uptrend or Downtrend starts one. It ends at the next state change; returning to No confirmed trend also ends it. Every new trend starts afresh. While no period is active, the UI shows UNMEASURED.
 - **Live candle:** the open candle can show an early **preview** state. A preview never ends a period or writes a record.
 - **Recovery:** missed changes are rebuilt from completed candles and labelled as recovered. Never invent a start that lies before the available history.
-- **12h candles:** built from three consecutive 4h candles, aligned to UTC.
+- **3m and 3d candles:** built from three consecutive 1m or 1d candles, aligned to UTC (Unix epoch). 8h is read directly.
 
 ## Screens
 
 - **Market overview:**
   - Market list with search.
-  - Timeframe buttons 1m · 5m · 15m · 30m | 1h · 4h · 12h · 1d. Each has a coloured dot for its own state.
+  - Timeframe buttons, largest first: 3d · 1d · 8h · 4h · 1h | 30m · 15m · 5m · 3m. Each has a coloured dot for its own state.
   - Price, Direction, Momentum scale, Price performance (percentage, timer, history, share card).
   - MACD-line chart with a date axis, a hover/keyboard cursor and markers where the state changed. The line is coloured by state: red, blue or green.
 - **Signal intelligence:**
@@ -67,7 +67,7 @@ Momentum shows how the **smaller** timeframes line up with the selected one. It 
 | Plan | Price | Markets | Timeframes | Social |
 |---|---|---|---|---|
 | Guest | — | first market (BTC) | 1h | no |
-| Starter (7-day trial on first sign-in) | $10/mo | 5 | 1h 4h 12h 1d | no |
+| Starter (7-day trial on first sign-in) | $10/mo | 5 | 3d 1d 8h 4h 1h | no |
 | Plus | $49/mo | 20 | all | no |
 | Pro | $79/mo | all 27 | all | yes |
 
