@@ -77,12 +77,6 @@ function conditions(s: Snapshot, p: StrategyParameters) {
     },
   ];
 }
-function ruleResult(rows: ReturnType<typeof conditions>) {
-  const [ema, macd] = rows;
-  if (ema.tone === "positive" && macd.tone === "positive") return "Both point up: Uptrend.";
-  if (ema.tone === "negative" && macd.tone === "negative") return "Both point down: Downtrend.";
-  return "The two checks disagree: No confirmed trend.";
-}
 
 function MarketLogo({ ticker }: { ticker: string }) {
   const [failed,setFailed]=useState(false);
@@ -486,10 +480,6 @@ function SignalIntelligence({
   transition,
   stale,
   loading,
-  tier,
-  socialConnected,
-  onRisk,
-  onSettings,
 }: {
   closedAt: number | null;
   snapshot: Snapshot;
@@ -497,10 +487,6 @@ function SignalIntelligence({
   transition: Transition;
   stale: boolean;
   loading: boolean;
-  tier: MembershipTier;
-  socialConnected: boolean;
-  onRisk: () => void;
-  onSettings: () => void;
 }) {
   const parameters=useRuntime().strategy.parameters;
   const rows = snapshot.ready ? conditions(snapshot,parameters) : [];
@@ -511,9 +497,6 @@ function SignalIntelligence({
         : state === "DOWNTREND"
           ? "negative"
           : "neutral";
-  const readingNote = !snapshot.ready ? "The reading will appear when data is available."
-    : stale ? "This reading is delayed. It will update when the feed reconnects."
-    : "The main trend uses completed candles. Early readings can still change.";
   return (
     <aside
       className="intelligence"
@@ -577,63 +560,6 @@ function SignalIntelligence({
             </>
           )}
         </article>
-      </div>
-      <section className="state-explainer" aria-label="Why this state">
-        <header className="panel-heading">
-          <h3>Why this state</h3>
-        </header>
-        <p>
-          Uptrend when both checks point up, Downtrend when both point down. Anything else is No confirmed trend. Only completed candles count.
-        </p>
-        <ul>
-          {rows.length ? (
-            rows.map((row) => (
-              <li key={row.label}>
-                <i className={`status-dot ${stale ? "neutral" : row.tone}`} />
-                <span>{row.label}</span>
-                <span>{row.text}</span>
-              </li>
-            ))
-          ) : (
-            <li className="waiting-conditions">Waiting for market data.</li>
-          )}
-        </ul>
-        {rows.length > 0 && <p className="state-result">{ruleResult(rows)}</p>}
-        {readingNote && <p>{readingNote}</p>}
-        <p className="state-disclaimer">
-          Early readings can change before the candle closes. The confirmed record stays unchanged.
-        </p>
-      </section>
-      <div className="intelligence-footer">
-        <button
-          className={`social-status ${tier === "Pro" && socialConnected ? "active" : ""}`}
-          onClick={onSettings}
-        >
-          {tier === "Pro" ? (
-            <i className={`status-dot ${socialConnected ? "positive" : "neutral"}`} />
-          ) : (
-            <Icon name="lock" />
-          )}
-          <span>
-            <strong>
-              {tier === "Pro"
-                ? socialConnected ? "Social Pulse is active" : "Social Pulse is unavailable"
-                : STATIC_EDITION ? "Social Pulse is not in the web preview" : "Social Pulse is locked"}
-            </strong>
-            <small>
-              {tier === "Pro"
-                ? socialConnected
-                  ? "Activity and sentiment included."
-                  : "A live data connection is needed."
-                : STATIC_EDITION ? "It comes with the full release." : "Explore activity and sentiment with Pro."}
-            </small>
-          </span>
-          <Icon name="arrow" />
-        </button>
-        <button className="notice-button" onClick={onRisk}>
-          <Icon name="info" />
-          Risk, regulatory and data notice
-        </button>
       </div>
     </aside>
   );
@@ -973,12 +899,6 @@ export default function Dashboard({
                 transition={feed.transition}
                 stale={feed.stale}
                 loading={feed.loading}
-                tier={catalog.access.social ? "Pro" : "Starter"}
-                socialConnected={
-                  !!social.data && social.data.source !== "sample"
-                }
-                onRisk={() => setPanel("risk")}
-                onSettings={() => selectTab("settings")}
               />
               {catalog.access.social ? (
                 <SocialPulse data={social.data} loading={social.loading} />
