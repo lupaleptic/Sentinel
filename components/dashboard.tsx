@@ -811,6 +811,19 @@ export default function Dashboard({
                       <h2 aria-live="polite">{stateLabel}</h2>
                       {feed.trendError && <button className="feed-error" onClick={feed.retryConfirmation}><Icon name="refresh" /><span>{feed.trendError}</span>Retry</button>}
                     </div>
+                    <LiveMovement
+                      historyAction={performance => <TrendHistory state={state} events={feed.events} performance={performance} onRefresh={feed.refreshHistory} recovered={feed.recoveredReading} />}
+                      sampledAt={feed.data?.fetchedAt}
+                      symbol={pair.symbol}
+                      accountName={accountName}
+                      recording={feed.recording}
+                      state={state}
+                      price={current?.close}
+                      now={feed.now}
+                      stale={feed.stale}
+                      transition={feed.transition}
+                      timeframe={timeframe}
+                    />
                     <TrendSummary selected={timeframe} state={state} stale={feed.stale}
                       series={timeframeStates.symbol === symbol ? timeframeStates.candles : {}}
                       closedAt={feed.closedAt} now={feed.now}
@@ -829,21 +842,6 @@ export default function Dashboard({
                     coverageFrom={feed.coverageFrom}
                     candles={feed.data?.candles ?? []}
                   />
-                  <div className="performance-row">
-                      <LiveMovement
-                        historyAction={performance => <TrendHistory state={state} events={feed.events} performance={performance} onRefresh={feed.refreshHistory} recovered={feed.recoveredReading} />}
-                        sampledAt={feed.data?.fetchedAt}
-                        symbol={pair.symbol}
-                        accountName={accountName}
-                        recording={feed.recording}
-                        state={state}
-                        price={current?.close}
-                        now={feed.now}
-                        stale={feed.stale}
-                        transition={feed.transition}
-                        timeframe={timeframe}
-                      />
-                  </div>
                 </section>
               </div>
             </div>
