@@ -1,8 +1,9 @@
 // Local database helper. `init` creates .data/sentinel.sqlite (or SENTINEL_DB_PATH)
-// from sql/fresh-install.sql exactly once; `verify` checks schema + exported config.
+// from sql/fresh-install.sql exactly once; `verify` checks schema + seeded config against lib/config.ts.
 import { DatabaseSync } from 'node:sqlite';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { PAIRS } from '../lib/config.ts';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const file = path.resolve(root, process.env.SENTINEL_DB_PATH || '.data/sentinel.sqlite');
@@ -22,9 +23,8 @@ if (cmd === 'init') {
   const names = db.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map((r) => r.name);
   const missing = TABLES.filter((t) => !names.includes(t));
   if (missing.length) { console.error(`Missing tables: ${missing.join(', ')}`); process.exit(1); }
-  const cfg = JSON.parse(readFileSync(path.join(root, 'reference/config/config.json'), 'utf8'));
   const markets = db.prepare('SELECT symbol FROM sentinel_markets ORDER BY sort_order,symbol').all().map((r) => r.symbol);
-  const expected = [...cfg.sentinel_markets].sort((a, b) => a.sort_order - b.sort_order || a.symbol.localeCompare(b.symbol)).map((m) => m.symbol);
+  const expected = PAIRS.map((m) => m.symbol);
   const live = db.prepare("SELECT live_version FROM sentinel_state WHERE id='global'").get()?.live_version;
   const plans = db.prepare('SELECT id FROM sentinel_plans ORDER BY id').all().map((r) => r.id).join(',');
   const ok = JSON.stringify(markets) === JSON.stringify(expected) && live === 'sentinel-2026-12-ema-bb-macd-v1' && plans === 'Plus,Pro,Starter';
