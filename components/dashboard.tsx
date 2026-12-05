@@ -6,12 +6,7 @@ import {
   type Timeframe,
   type MembershipTier,
 } from "../lib/config";
-import {
-  direction,
-  type Snapshot,
-  type IndicatorState,
-} from "../lib/signals";
-import type { Transition } from "../lib/market-data";
+import type { IndicatorState } from "../lib/signals";
 import type { TrendState } from "../lib/trend-engine";
 import { stateName } from "../lib/chart-timeline";
 import { smoothPath } from "../lib/crossover-lines";
@@ -26,7 +21,7 @@ import { RiskNotice } from "./risk-notice";
 import { SocialPulse } from "./social-pulse";
 import { LiveMovement } from "./live-movement";
 import { TrendHistory } from "./trend-history";
-import { MomentumScale } from "./momentum-scale";
+import { TrendSummary } from "./trend-summary";
 import { TimeframeButtons } from "./timeframe-buttons";
 import { WorkspaceTabs, WORKSPACE_TABS, workspaceTabFromHash, type WorkspaceTab } from "./workspace-tabs";
 import { SettingsPage } from "./settings-page";
@@ -45,20 +40,6 @@ function priceText(value: number) {
     minimumFractionDigits: value < 1 ? digits : 2,
     maximumFractionDigits: digits,
   }).format(value);
-}
-function signedPercent(value: number) {
-  const rounded = Math.round(value * 100) / 100;
-  return `${rounded > 0 ? "+" : ""}${rounded.toFixed(2)}%`;
-}
-/** Plain-language support readings for the chart, from the last completed candle. */
-function supportReadings(s: Snapshot) {
-  if (!s.ready) return null;
-  const gap = ((s.emaValue - s.basisValue) / s.basisValue) * 100;
-  const pressure = direction(gap), drive = direction(s.macdValue);
-  return {
-    pressure: { tone: pressure, text: pressure === "positive" ? "Buyers ahead" : pressure === "negative" ? "Sellers ahead" : "Balanced", value: signedPercent(gap) },
-    drive: { tone: drive, text: drive === "positive" ? "Upward" : drive === "negative" ? "Downward" : "Flat" },
-  };
 }
 function MarketLogo({ ticker }: { ticker: string }) {
   const [failed,setFailed]=useState(false);
@@ -194,20 +175,12 @@ function SignalChart({
   stale,
   timeframe,
   series,
-  snapshot,
-  transition,
-  closedAt,
 }: {
   loading: boolean;
   stale: boolean;
   timeframe: Timeframe;
   series: Partial<Record<Timeframe, Candle[]>>;
-  snapshot: Snapshot;
-  transition: Transition;
-  closedAt: number | null;
 }) {
-  const support = supportReadings(snapshot);
-  const updateTime = closedAt === null ? null : new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(closedAt);
   const chartRef = useRef<HTMLElement>(null);
   const plotRef = useRef<SVGSVGElement>(null);
   const parameters = useRuntime().strategy.parameters;
@@ -355,20 +328,6 @@ function SignalChart({
       aria-label="Trend across timeframes"
     >
       <header className="chart-toolbar">
-        <dl className={`chart-support ${stale ? "is-stale" : ""}`} aria-label="Market support readings">
-          <div className={support && !stale ? `is-${support.pressure.tone}` : undefined}>
-            <dt>Pressure</dt>
-            <dd>{support ? <>{support.pressure.text} <small>{support.pressure.value}</small></> : "···"}</dd>
-          </div>
-          <div className={support && !stale ? `is-${support.drive.tone}` : undefined}>
-            <dt>Drive</dt>
-            <dd>{support ? support.drive.text : "···"}</dd>
-          </div>
-          <div className={transition.phase === "live" && !stale ? "is-live" : undefined}>
-            <dt>{stale ? "Feed" : transition.phase === "live" ? "Next confirmation" : "Last confirmation"}</dt>
-            <dd>{stale ? "Delayed" : updateTime ?? "···"}</dd>
-          </div>
-        </dl>
         <details className="chart-help">
           <summary aria-label="About direction">
             <Icon name="info" />
@@ -377,8 +336,7 @@ function SignalChart({
             One point per timeframe, right now: the smallest on the left, the selected timeframe on the right. Higher
             means stronger upward strength, lower means stronger downward strength; the dashed line is balanced. Colours
             show each timeframe&apos;s trend: green uptrend, blue no confirmed trend, red downtrend. When the smaller
-            timeframes turn, the left of the line moves first. Pressure and Drive summarise the selected timeframe;
-            the trend is confirmed when its candle closes.
+            timeframes turn, the left of the line moves first. The trend is confirmed when the selected timeframe&apos;s candle closes.
           </p>
         </details>
       </header>
@@ -793,17 +751,16 @@ export default function Dashboard({
                       transition={feed.transition}
                       timeframe={timeframe}
                     />
-                    <MomentumScale selected={timeframe} state={state} stale={feed.stale}
-                      states={timeframeStates.symbol === symbol ? timeframeStates.states : {}} />
+                    <TrendSummary selected={timeframe} state={state} stale={feed.stale}
+                      series={timeframeStates.symbol === symbol ? timeframeStates.candles : {}}
+                      closedAt={feed.closedAt} now={feed.now}
+                      live={feed.transition.phase === "live"} />
                   </div>
                   <SignalChart
                     loading={feed.loading}
                     stale={feed.stale}
                     timeframe={timeframe}
                     series={timeframeStates.symbol === symbol ? timeframeStates.candles : {}}
-                    snapshot={feed.snapshot}
-                    transition={feed.transition}
-                    closedAt={feed.closedAt}
                   />
                 </section>
               </div>

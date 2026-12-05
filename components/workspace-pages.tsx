@@ -31,8 +31,8 @@ export function TrainingPage({ onOverview }: { onOverview: () => void }) {
         <section className="page-card">
           <span className="guide-step">03 / Read the chart</span>
           <h2>Every timeframe on one line.</h2>
-          <p>The chart shows each timeframe right now, from the smallest on the left to the selected one on the right. Higher means stronger upward strength; the colour is that timeframe&apos;s trend. Pressure and Drive above the chart summarise the selected timeframe.</p>
-          <p>Momentum, under the direction, shows whether the smaller timeframes agree with it. The nearest smaller timeframe counts most. When they turn against the trend, momentum eases.</p>
+          <p>The chart shows each timeframe right now, from the smallest on the left to the selected one on the right. Higher means stronger upward strength; the colour is that timeframe&apos;s trend.</p>
+          <p>The sentence under the direction says how strong the trend is, whether the smaller timeframes agree, and when the next check is.</p>
         </section>
         <section className="page-card">
           <span className="guide-step">04 / Follow the candle</span>
