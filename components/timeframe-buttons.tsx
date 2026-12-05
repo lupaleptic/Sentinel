@@ -7,11 +7,12 @@ import {
   type Timeframe,
 } from "../lib/config";
 import { type IndicatorState } from "../lib/signals";
+import type { Candle } from "../lib/market-data";
 import { useMarketFeed } from "../hooks/use-market-feed";
 import { Icon } from "./primitives";
 import { useEffect } from "react";
 
-type StateReport = (symbol: string, timeframe: Timeframe, state: IndicatorState) => void;
+type StateReport = (symbol: string, timeframe: Timeframe, state: IndicatorState, candles?: Candle[]) => void;
 
 import {useRuntime,marketAllowed} from './runtime-provider';
 
@@ -73,15 +74,16 @@ function LiveTimeframeButton({
   // Overview readings must not start or reset the selected chart's performance recording.
   const feed = useMarketFeed(symbol, props.timeframe, { recordLive: false });
   const state = feed.state;
-  useEffect(() => { onState?.(symbol, props.timeframe, state); }, [onState, symbol, props.timeframe, state]);
+  const candles = feed.data?.candles;
+  useEffect(() => { onState?.(symbol, props.timeframe, state, candles); }, [onState, symbol, props.timeframe, state, candles]);
   return <TimeframeButton {...props} state={state} loading={feed.loading} />;
 }
 
 /** Reports the selected and locked timeframes' states (the live buttons report their own). */
-function StateReports({ symbol, selected, selectedState, lockedKey, onState }: {
-  symbol: string; selected: Timeframe; selectedState: IndicatorState; lockedKey: string; onState: StateReport;
+function StateReports({ symbol, selected, selectedState, selectedCandles, lockedKey, onState }: {
+  symbol: string; selected: Timeframe; selectedState: IndicatorState; selectedCandles?: Candle[]; lockedKey: string; onState: StateReport;
 }) {
-  useEffect(() => { onState(symbol, selected, selectedState); }, [onState, symbol, selected, selectedState]);
+  useEffect(() => { onState(symbol, selected, selectedState, selectedCandles); }, [onState, symbol, selected, selectedState, selectedCandles]);
   useEffect(() => {
     for (const tf of lockedKey ? lockedKey.split(",") as Timeframe[] : []) onState(symbol, tf, "UNAVAILABLE");
   }, [onState, symbol, lockedKey]);
@@ -92,6 +94,7 @@ export function TimeframeButtons({
   symbol,
   selected,
   selectedState,
+  selectedCandles,
   loading,
   onSelect,
   onLocked,
@@ -100,6 +103,7 @@ export function TimeframeButtons({
   symbol: string;
   selected: Timeframe;
   selectedState: IndicatorState;
+  selectedCandles?: Candle[];
   loading: boolean;
   onSelect: (timeframe: Timeframe) => void;
   onLocked: () => void;
@@ -153,7 +157,7 @@ export function TimeframeButtons({
       >
         {STARTER_TIMEFRAMES.map((tf) => button(tf))}
       </div>
-      {onState && <StateReports symbol={symbol} selected={selected} selectedState={selectedState} lockedKey={lockedKey} onState={onState} />}
+      {onState && <StateReports symbol={symbol} selected={selected} selectedState={selectedState} selectedCandles={selectedCandles} lockedKey={lockedKey} onState={onState} />}
     </div>
   );
 }

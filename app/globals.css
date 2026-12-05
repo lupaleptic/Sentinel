@@ -3642,3 +3642,4 @@ img {
 @media (min-width: 1081px) {
   .overview-panel > .signal-chart { padding-top: 0; }
 }
+.chart-seam { stroke: rgba(255, 255, 255, 0.06); stroke-width: 1; stroke-dasharray: 2 4; vector-effect: non-scaling-stroke; }
