@@ -188,7 +188,6 @@ function SignalChart({
   const ready = line !== null;
   const points = useMemo<LinePoint[]>(() => !line ? [] : line.length === 1 ? [{ ...line[0], x: 0 }, line[0]] : line, [line]);
   const count = points.length;
-  const ticks = line && line.length > 1 ? line.map((p) => ({ position: p.x, label: TF_LABEL[p.timeframe] })) : line ? [{ position: 1, label: TF_LABEL[line[0].timeframe] }] : [];
   const uid = useId().replace(/:/g, "");
   const gradientId = `trend-colour-${uid}`, maskId = `trend-mask-${uid}`;
   // Each point is coloured by its own timeframe's trend: red down, blue no
@@ -294,12 +293,12 @@ function SignalChart({
     if (points.length < 2) return null;
     const n = points.length, x = (i: number) => 12 + points[i].x * 676;
     // Fixed scale: +1 (strong up) at the top, −1 (strong down) at the bottom,
-    // the dashed line is 0 (no momentum either way).
+    // the dashed line is each timeframe's momentum a few candles back.
     const low = -1, high = 1, pad = 0.12;
     const top = 18, base = bottom - 10;
     const y = (v: number) => base - ((v - (low - pad)) / (high - low + 2 * pad)) * (base - top);
     const ema: [number, number][] = points.map((p, i) => [x(i), y(p.score)]);
-    const basis: [number, number][] = points.map((_, i) => [x(i), y(0)]);
+    const basis: [number, number][] = points.map((p, i) => [x(i), y(p.earlier)]);
     const emaPath = smoothPath(ema), basisPath = smoothPath(basis);
     // The gap between the lines fades from the trend colour at the EMA line to
     // the background at the dashed line. The mask stacks nested bands that all
@@ -332,7 +331,7 @@ function SignalChart({
           </summary>
           <p>
             One point per timeframe, right now: the smallest on the left, the selected timeframe on the right. Higher
-            means stronger upward strength, lower means stronger downward strength; the dashed line is balanced. Colours
+            means stronger upward strength, lower means stronger downward strength; the dashed line is where each one stood a little earlier, so a widening gap means it is building. Colours
             show each timeframe&apos;s trend: green uptrend, blue no confirmed trend, red downtrend. When the smaller
             timeframes turn, the left of the line moves first. The trend is confirmed when the selected timeframe&apos;s candle closes.
           </p>
@@ -414,20 +413,7 @@ function SignalChart({
         >
           <time>{TF_LABEL[active.timeframe]} · now</time>
           <strong className={`is-${stateClass(active.state)}`}>{stateName(active.state)}</strong>
-          <small>Strength {active.score > 0 ? "+" : ""}{Math.round(active.score * 100)} · live</small>
-        </div>
-      )}
-      {ticks.length > 0 && (
-        <div className="chart-axis" aria-hidden="true">
-          {ticks.map((t, k) => (
-            <span
-              key={k}
-              className={k === 0 ? "is-first" : k === ticks.length - 1 ? "is-last" : undefined}
-              style={{ left: `${t.position * 100}%` }}
-            >
-              {t.label}
-            </span>
-          ))}
+          <small>Strength {active.score > 0 ? "+" : ""}{Math.round(active.score * 100)} · earlier {active.earlier > 0 ? "+" : ""}{Math.round(active.earlier * 100)}</small>
         </div>
       )}
     </section>

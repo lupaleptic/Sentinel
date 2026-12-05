@@ -11,7 +11,11 @@ import type { StrategyParameters } from './strategy-config.ts';
 
 export const SMALL_TO_LARGE: Timeframe[] = ['1m', '5m', '15m', '30m', '1h', '4h', '12h', '1d'];
 
-export type LinePoint = { timeframe: Timeframe; score: number; state: TrendState; x: number };
+// `earlier` is the same timeframe's momentum a few candles back: the dashed
+// line, so the gap shows whether momentum is building or fading.
+export type LinePoint = { timeframe: Timeframe; score: number; earlier: number; state: TrendState; x: number };
+
+export const EARLIER_CANDLES = 3;
 
 type Params = Pick<StrategyParameters, 'emaLength' | 'bbLength' | 'macdFast' | 'macdSlow'>;
 
@@ -41,5 +45,8 @@ export function timeframeLine(series: Partial<Record<Timeframe, Candle[]>>, sele
     .filter((x): x is { tf: Timeframe; r: NonNullable<ReturnType<typeof liveReading>> } => x.r !== null);
   if (read.at(-1)?.tf !== selected) return null;
   const n = read.length;
-  return read.map(({ tf, r }, i) => ({ timeframe: tf, ...r, x: n === 1 ? 1 : i / (n - 1) }));
+  return read.map(({ tf, r }, i) => {
+    const earlier = liveReading(series[tf]!.slice(0, -EARLIER_CANDLES), p)?.score ?? r.score;
+    return { timeframe: tf, ...r, earlier, x: n === 1 ? 1 : i / (n - 1) };
+  });
 }

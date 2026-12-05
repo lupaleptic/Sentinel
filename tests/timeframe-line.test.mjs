@@ -30,3 +30,11 @@ test('points run from the smallest timeframe to the selected one', () => {
   assert.equal(timeframeLine({ '1m': up }, '1h', DEFAULT_PARAMETERS), null);
   assert.equal(timeframeLine({ '1m': up }, '1m', DEFAULT_PARAMETERS).length, 1);
 });
+
+test('each point carries an earlier reading for the dashed line', async () => {
+  const { timeframeLine } = await import('../lib/timeframe-line.ts');
+  const candles = Array.from({ length: 80 }, (_, i) => ({ time: i * 60, open: 100 + i, high: 101 + i, low: 99 + i, close: 100 + i + (i > 76 ? -12 : 0), volume: 1 }));
+  const line = timeframeLine({ '1m': candles }, '1m', { emaLength: 5, bbLength: 20, macdFast: 5, macdSlow: 24 });
+  assert.ok(line && typeof line[0].earlier === 'number');
+  assert.ok(line[0].earlier > line[0].score);
+});
