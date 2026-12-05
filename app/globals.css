@@ -3609,3 +3609,13 @@ img {
 .stack-tip li.is-selected { color: #eee; }
 .stack-tip i { width: 8px; height: 8px; border-radius: 2px; }
 .stack-tip span { color: inherit; white-space: nowrap; }
+
+/* Overview chart: momentum bands per timeframe. */
+.momentum-bands .chart-toolbar { justify-content: space-between; align-items: center; }
+.band-readout { margin: 0; min-height: 1.2em; font-size: 0.8rem; color: #bbb; }
+.band-plot { cursor: default; }
+.band { transition: opacity 0.3s; }
+.band.is-dim { opacity: 0.35; }
+.band-plot stop { transition: stop-color 0.8s ease; }
+.band-label { fill: #eee; font-size: 9px; letter-spacing: 0.02em; pointer-events: none; }
+.band-label-note { font-size: 5.5px; letter-spacing: 0.06em; fill: #fff; font-weight: 600; }

@@ -1,9 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import {
   TF_LABEL,
-  INTERVAL_MS,
   type Timeframe,
   type MembershipTier,
 } from "../lib/config";
@@ -14,9 +13,7 @@ import {
 } from "../lib/signals";
 import type { StrategyParameters } from "../lib/strategy-config";
 import type { Transition } from "../lib/market-data";
-import type { TrendEvent, TrendState } from "../lib/trend-engine";
-import { chartTimeline, stateName } from "../lib/chart-timeline";
-import { timeframeStack, stackGeometry } from "../lib/timeframe-stack";
+import { bandLayout, liveMomentum, momentumColour, momentumWord } from "../lib/momentum-bands";
 import type { Candle } from "../lib/market-data";
 import { useMarketFeed } from "../hooks/use-market-feed";
 import { useAllMarketRecording } from "../hooks/use-all-market-recording";
@@ -211,296 +208,87 @@ function MarketList({
     </div>
   );
 }
-const stateClass = (state: TrendState | null) =>
-  state === "UPTREND" ? "up" : state === "DOWNTREND" ? "down" : state === null ? "unknown" : "neutral";
-const formatPrice = (price: number) =>
-  price.toLocaleString(undefined, { maximumFractionDigits: price >= 100 ? 2 : price >= 1 ? 4 : 8 });
-// Time-axis label format follows the span the chart covers (60 candles).
-const AXIS_FORMAT: Record<Timeframe, Intl.DateTimeFormatOptions> = {
-  "1m": { hour: "2-digit", minute: "2-digit", hourCycle: "h23" },
-  "5m": { hour: "2-digit", minute: "2-digit", hourCycle: "h23" },
-  "15m": { hour: "2-digit", minute: "2-digit", hourCycle: "h23" },
-  "30m": { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" },
-  "1h": { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" },
-  "4h": { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" },
-  "12h": { day: "numeric", month: "short" },
-  "1d": { day: "numeric", month: "short" },
-};
-const AXIS_TICKS = 5;
-function axisLabels(count: number, endTime: number | null, timeframe: Timeframe) {
-  if (count < 2 || endTime === null) return [];
-  const fmt = new Intl.DateTimeFormat(undefined, AXIS_FORMAT[timeframe]);
-  const step = INTERVAL_MS[timeframe];
-  return Array.from({ length: AXIS_TICKS }, (_, k) => {
-    const index = Math.round((k * (count - 1)) / (AXIS_TICKS - 1));
-    const time = endTime - (count - 1 - index) * step;
-    return { position: index / (count - 1), time, label: fmt.format(time) };
-  });
-}
-// Plot area inside the 700x176 viewBox; the right gutter holds the layer labels.
-const PLOT_X = 12, PLOT_W = 630, PLOT_TOP = 20, PLOT_BOTTOM = 156;
+// Overview chart: the selected timeframe and every smaller one as stacked
+// bands, coloured by each timeframe's live momentum (forming candle included).
+const BOX = { width: 700, height: 176 };
 function SignalChart({
-  snapshot,
-  loading,
-  stale,
-  endTime,
   timeframe,
-  forming,
-  previewState,
-  events,
-  confirmedState,
-  coverageFrom,
   series,
+  stale,
+  loading,
 }: {
-  snapshot: Snapshot;
-  loading: boolean;
-  stale: boolean;
-  endTime: number | null;
   timeframe: Timeframe;
-  forming: boolean;
-  previewState: TrendState | null;
-  events: TrendEvent[];
-  confirmedState: TrendState | null;
-  coverageFrom: number | null;
   series: Partial<Record<Timeframe, Candle[]>>;
+  stale: boolean;
+  loading: boolean;
 }) {
-  const chartRef = useRef<HTMLElement>(null);
-  const plotRef = useRef<SVGSVGElement>(null);
   const parameters = useRuntime().strategy.parameters;
-  const { emaLength, bbLength } = parameters;
-  // Every timeframe as one layer, sampled at the last 60 selected candles.
-  const stack = useMemo(() => timeframeStack(series, timeframe, endTime, 60, parameters), [series, timeframe, endTime, parameters]);
-  const ready = snapshot.ready && stack !== null;
-  const count = stack?.times.length ?? 0;
-  const ticks = ready ? axisLabels(count, endTime, timeframe) : [];
-  const timeline = useMemo(
-    () => (ready ? chartTimeline(count, endTime, timeframe, forming, events, confirmedState, coverageFrom) : []),
-    [ready, count, endTime, timeframe, forming, events, confirmedState, coverageFrom],
-  );
   const uid = useId().replace(/:/g, "");
-  // A new market/timeframe or fresh candle invalidates the cursor position,
-  // so the cursor only counts while it belongs to the current chart.
-  const cursorKey = `${endTime}|${timeframe}`;
-  const [cursorAt, setCursorAt] = useState<{ key: string; index: number } | null>(null);
-  const cursor = cursorAt?.key === cursorKey ? cursorAt.index : null;
-  const setCursor = (index: number | null) => setCursorAt(index === null ? null : { key: cursorKey, index });
-  const [tip, setTip] = useState({ left: 0, nearRight: false });
-  const tipLeft = tip.left;
-  const active = cursor !== null && cursor < timeline.length ? timeline[cursor] : null;
-  const xAt = (i: number) => PLOT_X + (i / Math.max(1, count - 1)) * PLOT_W;
-  const tooltipFormat = useMemo(
-    () => new Intl.DateTimeFormat(undefined, timeframe === "1d" || timeframe === "12h"
-      ? { weekday: "short", day: "numeric", month: "short", year: "numeric", ...(timeframe === "12h" ? { hour: "2-digit", minute: "2-digit", hourCycle: "h23" } : {}) }
-      : { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }),
-    [timeframe],
-  );
-  const closeFormat = useMemo(() => new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }), []);
-  // Position the tooltip over the cursor in section coordinates (the
-  // dashboard may be CSS-scaled, so convert through the SVG's screen matrix).
-  const placeTip = (i: number) => {
-    const svg = plotRef.current, chart = chartRef.current;
-    const ctm = svg?.getScreenCTM();
-    if (!svg || !chart || !ctm) return;
-    const screenX = new DOMPoint(xAt(i), 0).matrixTransform(ctm).x;
-    const box = chart.getBoundingClientRect();
-    const scale = box.width / (chart.offsetWidth || box.width) || 1;
-    const left = (screenX - box.left) / scale;
-    setTip({ left, nearRight: left > chart.offsetWidth - 110 });
+  const layout = useMemo(() => bandLayout(timeframe, BOX), [timeframe]);
+  const scores = useMemo(() => Object.fromEntries(layout.bands.map((band) => {
+    const candles = series[band.timeframe];
+    return [band.timeframe, candles?.length ? liveMomentum(candles, parameters) : null];
+  })) as Partial<Record<Timeframe, number | null>>, [layout, series, parameters]);
+  const ready = scores[timeframe] !== null && scores[timeframe] !== undefined;
+  const [hover, setHover] = useState<Timeframe | null>(null);
+  const focus = hover && layout.bands.some((b) => b.timeframe === hover) ? hover : null;
+  // Draw from the smallest timeframe (back) to the selected one (front).
+  const drawOrder = [...layout.bands].reverse();
+  const describe = (tf: Timeframe) => {
+    const score = scores[tf] ?? null;
+    return `${TF_LABEL[tf]}: ${momentumWord(score)}${score === null ? "" : ` (${score > 0 ? "+" : ""}${Math.round(score * 100)})`}`;
   };
-  const moveTo = (i: number | null) => {
-    if (i === null || !count) { setCursor(null); return; }
-    const next = Math.max(0, Math.min(count - 1, i));
-    setCursor(next);
-    placeTip(next);
-  };
-  const onPointer = (event: React.PointerEvent<SVGSVGElement>) => {
-    const ctm = event.currentTarget.getScreenCTM();
-    if (!ctm || count < 2) return;
-    const x = new DOMPoint(event.clientX, event.clientY).matrixTransform(ctm.inverse()).x;
-    moveTo(Math.round(((x - PLOT_X) / PLOT_W) * (count - 1)));
-  };
-  const onKey = (event: React.KeyboardEvent<SVGSVGElement>) => {
-    const last = count - 1;
-    const keys: Record<string, number | null> = {
-      ArrowLeft: (cursor ?? last + 1) - 1, ArrowRight: (cursor ?? last - 1) + 1, Home: 0, End: last, Escape: null,
-    };
-    if (!(event.key in keys)) return;
-    event.preventDefault();
-    moveTo(keys[event.key]);
-  };
-  // Keep the axis aligned with the plotted line, which the SVG letterboxes
-  // inside its 700x176 viewBox at some sizes.
-  useLayoutEffect(() => {
-    const chart = chartRef.current;
-    const plot = chart?.querySelector<SVGSVGElement>('svg.momentum-plot');
-    if (!chart || !plot) return;
-    const place = () => {
-      const w = plot.clientWidth, h = plot.clientHeight;
-      if (!w || !h) return;
-      const scale = Math.min(w / 700, h / 176);
-      chart.style.setProperty("--axis-left", `${((w - 700 * scale) / 2 + PLOT_X * scale).toFixed(1)}px`);
-      chart.style.setProperty("--axis-width", `${(PLOT_W * scale).toFixed(1)}px`);
-    };
-    const observer = new ResizeObserver(place);
-    observer.observe(plot);
-    place();
-    return () => observer.disconnect();
-  }, [ready]);
-  useLayoutEffect(() => {
-    const chart = chartRef.current;
-    const plot = chart?.querySelector<SVGSVGElement | HTMLDivElement>('svg.momentum-plot, .chart-empty');
-    const summary = chart?.closest('.overview-panel')?.querySelector<HTMLElement>('.state-summary');
-    const text = summary?.querySelector<HTMLElement>('.state-summary-text');
-    if (!chart || !plot || !summary || !text) return;
-    let frame = 0;
-    const alignDirection = () => {
-      frame = 0;
-      const bounds = plot.getBoundingClientRect();
-      if (!plot.clientWidth || !plot.clientHeight || !bounds.width) return;
-      const dashboardScale = bounds.width / plot.clientWidth;
-      const plotScale = Math.min(bounds.width / 700, bounds.height / 176);
-      const lineLeft = bounds.left + (bounds.width - 700 * plotScale) / 2 + 12 * plotScale;
-      const contentLeft = summary.getBoundingClientRect().left + parseFloat(getComputedStyle(summary).paddingLeft) * dashboardScale;
-      const inset = Math.min(Math.max(0, (lineLeft - contentLeft) / dashboardScale), Math.max(0, text.clientWidth - 310));
-      const value = `${Math.round(inset * 2) / 2}px`;
-      if (summary.style.getPropertyValue('--direction-inset') !== value) summary.style.setProperty('--direction-inset', value);
-    };
-    const schedule = () => { if (!frame) frame = requestAnimationFrame(alignDirection); };
-    const observer = new ResizeObserver(schedule);
-    observer.observe(plot);
-    observer.observe(summary);
-    observer.observe(text);
-    alignDirection();
-    return () => {
-      observer.disconnect();
-      cancelAnimationFrame(frame);
-      summary.style.removeProperty('--direction-inset');
-    };
-  }, [ready]);
-  // Layers stack from the largest timeframe at the bottom. Each one gets an
-  // equal share of the height; its strength fills 30–100% of that share.
-  const geometry = useMemo(() => stack && stackGeometry(stack, { x: PLOT_X, width: PLOT_W, top: PLOT_TOP, bottom: PLOT_BOTTOM }), [stack]);
   return (
-    <section
-      ref={chartRef}
-      className={`signal-chart ${stale ? "is-stale" : ""}`}
-      aria-label="Trend across timeframes"
-    >
+    <section className={`signal-chart momentum-bands ${stale ? "is-stale" : ""}`} aria-label="Momentum by timeframe">
       <header className="chart-toolbar">
+        <p className="band-readout" aria-live="polite">{focus ? describe(focus) : ""}</p>
         <details className="chart-help">
-          <summary aria-label="About direction">
+          <summary aria-label="About this chart">
             <Icon name="info" />
           </summary>
           <p>
-            Each layer is one timeframe, the largest at the bottom. Its colour is that timeframe&apos;s confirmed trend
-            at each candle: green uptrend, blue no confirmed trend, red downtrend. A thicker layer means EMA {emaLength} sits
-            further from the Bollinger middle line (SMA {bbLength}). Timeframes without enough history for this window are left out.
+            The bottom band is the selected timeframe; each band above it is a smaller timeframe. Colours show each
+            timeframe&apos;s momentum right now, open candle included: green up, blue undecided, red down, with teal and
+            purple in between. Momentum averages EMA {parameters.emaLength} against the Bollinger middle line (SMA {parameters.bbLength}) and the
+            MACD line against zero. It moves with the price; the confirmed direction only changes when a candle closes.
           </p>
         </details>
       </header>
       {ready ? (
-        <svg
-          ref={plotRef}
-          viewBox="0 0 700 176"
-          role="img"
-          aria-label="Every timeframe stacked as a layer, coloured by its trend"
-          aria-describedby="momentum-cursor-help"
-          tabIndex={0}
-          className="momentum-plot"
-          onPointerMove={onPointer}
-          onPointerDown={onPointer}
-          onPointerLeave={() => moveTo(null)}
-          onKeyDown={onKey}
-          onBlur={() => moveTo(null)}
-        >
-          <title>Trend across timeframes</title>
+        <svg viewBox={`0 0 ${BOX.width} ${BOX.height}`} className="momentum-plot band-plot" role="img"
+          aria-label={layout.bands.map((b) => describe(b.timeframe)).join(". ")}
+          onPointerLeave={() => setHover(null)}>
           <defs>
-            {geometry?.layers.map((layer) => (
-              <linearGradient key={layer.timeframe} id={`stack-${uid}-${layer.timeframe}`} gradientUnits="userSpaceOnUse" x1={PLOT_X} y1="0" x2={PLOT_X + PLOT_W} y2="0">
-                {layer.stops.map((stop, k) => <stop key={k} offset={stop.offset} stopColor={stop.colour} />)}
-              </linearGradient>
-            ))}
+            {layout.bands.map((band) => {
+              const colour = momentumColour(scores[band.timeframe] ?? null);
+              return (
+                <linearGradient key={band.timeframe} id={`band-${uid}-${band.timeframe}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={layout.apex} y2="0">
+                  <stop offset="0" style={{ stopColor: colour }} stopOpacity={0.95} />
+                  <stop offset="0.6" style={{ stopColor: colour }} stopOpacity={0.45} />
+                  <stop offset="1" style={{ stopColor: colour }} stopOpacity={0.03} />
+                </linearGradient>
+              );
+            })}
           </defs>
-          <path d={`M${PLOT_X} ${PLOT_BOTTOM}H${PLOT_X + PLOT_W}`} className="chart-grid" />
-          {geometry?.layers.map((layer) => (
-            <path key={layer.timeframe} d={layer.area} className={`stack-layer ${layer.timeframe === timeframe ? "is-selected" : ""}`}
-              style={{ fill: `url(#stack-${uid}-${layer.timeframe})` }} />
+          {drawOrder.map((band) => (
+            <polygon key={band.timeframe} points={band.points}
+              className={`band ${band.selected ? "is-selected" : ""} ${focus && focus !== band.timeframe ? "is-dim" : ""}`}
+              style={{ fill: `url(#band-${uid}-${band.timeframe})` }}
+              onPointerEnter={() => setHover(band.timeframe)}>
+              <title>{describe(band.timeframe)}</title>
+            </polygon>
           ))}
-          {geometry && <path d={geometry.top} className="stack-top" />}
-          {geometry?.labels.map((label) => (
-            <text key={label.timeframe} x={PLOT_X + PLOT_W + 10} y={label.y} dominantBaseline="middle"
-              className={`stack-label ${label.timeframe === timeframe ? "is-selected" : ""}`} style={{ fill: label.colour }}>
-              {TF_LABEL[label.timeframe]}
+          {layout.bands.map((band) => (
+            <text key={band.timeframe} x={band.shoulder + 4} y={band.top - 5} className={`band-label ${band.selected ? "is-selected" : ""}`}>
+              {TF_LABEL[band.timeframe]}
+              {band.selected && <tspan dx="6" className="band-label-note">SELECTED TIMEFRAME</tspan>}
             </text>
           ))}
-          {active && (
-            <g className="chart-cursor" pointerEvents="none">
-              <line x1={xAt(active.index)} x2={xAt(active.index)} y1={PLOT_TOP - 4} y2={PLOT_BOTTOM} />
-            </g>
-          )}
         </svg>
       ) : (
         <div className="chart-empty">
           <div className="chart-zero" />
           <span>{loading ? "Loading chart…" : "Chart unavailable"}</span>
-        </div>
-      )}
-      <p id="momentum-cursor-help" className="sr-only">
-        Move the pointer over the chart, or focus it and use the arrow keys, to see the date and confirmed trend for each candle.
-      </p>
-      {active && (
-        <div
-          className={`chart-tooltip ${tipLeft < 110 ? "is-left" : ""} ${tip.nearRight ? "is-right" : ""}`}
-          style={{ left: `${tipLeft}px` }}
-          role="status"
-          aria-live="polite"
-        >
-          <time dateTime={new Date(active.openTime).toISOString()}>
-            {tooltipFormat.format(active.openTime)}
-            {timeframe !== "1d" && `–${closeFormat.format(active.confirmTime)}`}
-          </time>
-          {active.forming ? (
-            <>
-              <strong className="is-forming">Forming candle</strong>
-              <small>Not confirmed yet{previewState ? ` · leaning ${stateName(previewState).toLowerCase()}` : ""}</small>
-            </>
-          ) : (
-            <>
-              <strong className={`is-${stateClass(active.state)}`}>{stateName(active.state)}</strong>
-              {active.change ? (
-                <small>
-                  Became {stateName(active.change.state).toLowerCase()} at this close
-                  {active.change.state !== "NO CONFIRMED TREND" ? ` · ${formatPrice(active.change.price)}` : ""}
-                </small>
-              ) : active.state === null ? (
-                <small>Before Sentinel&apos;s recorded history</small>
-              ) : null}
-            </>
-          )}
-          {geometry && (
-            <ul className="stack-tip">
-              {[...geometry.layers].reverse().map((layer) => (
-                <li key={layer.timeframe} className={layer.timeframe === timeframe ? "is-selected" : undefined}>
-                  <i style={{ background: layer.stops[active.index]?.colour }} />
-                  {TF_LABEL[layer.timeframe]}
-                  <span>{stateName(layer.state[active.index] ?? null)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-      {ticks.length > 0 && (
-        <div className="chart-axis" aria-hidden="true">
-          {ticks.map((t, k) => (
-            <span
-              key={k}
-              className={k === 0 ? "is-first" : k === ticks.length - 1 ? "is-last" : undefined}
-              style={{ left: `${t.position * 100}%` }}
-            >
-              <time dateTime={new Date(t.time).toISOString()}>{t.label}</time>
-            </span>
-          ))}
         </div>
       )}
     </section>
@@ -986,17 +774,10 @@ export default function Dashboard({
                       states={timeframeStates.symbol === symbol ? timeframeStates.states : {}} />
                   </div>
                   <SignalChart
-                    snapshot={feed.preview?.snapshot ?? feed.snapshot}
-                    loading={feed.loading}
-                    stale={feed.stale}
-                    endTime={feed.chartEndTime}
                     timeframe={timeframe}
-                    forming={!!feed.preview}
-                    previewState={feed.preview?.state ?? null}
-                    events={feed.events}
-                    confirmedState={feed.confirmedState}
-                    coverageFrom={feed.coverageFrom}
                     series={timeframeStates.symbol === symbol ? timeframeStates.candles : {}}
+                    stale={feed.stale}
+                    loading={feed.loading}
                   />
                 </section>
               </div>
