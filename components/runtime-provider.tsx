@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import type { RuntimeCatalog } from '../lib/admin-types';
 import type { Timeframe } from '../lib/config';
 import { resetDeniedTrends } from '../lib/trend-client';
+import { STATIC_EDITION } from '../lib/edition';
 const Context = createContext<RuntimeCatalog | null>(null);
 export function RuntimeProvider({ initial, children }: {
     initial: RuntimeCatalog;
@@ -10,6 +11,8 @@ export function RuntimeProvider({ initial, children }: {
 }) {
     const [catalog, setCatalog] = useState(initial);
     useEffect(() => {
+        // The static web preview's catalog is fixed at build time.
+        if (STATIC_EDITION) return;
         let stopped = false, busy = false;
         const refresh = async () => { if (busy) return; busy = true; try {
             const r = await fetch('/api/runtime', { cache: 'no-store' });

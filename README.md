@@ -39,6 +39,20 @@ npm start                       # http://127.0.0.1:8787
 
 Live market panels need the server to reach the futures feed. If the feed is unreachable, the app shows delayed/unavailable states and does not invent prices.
 
+## Web preview (GitHub Pages)
+
+A browser-only edition for static hosting, published at https://lupaleptic.github.io/Sentinel/.
+
+```bash
+npm run build:pages     # writes out/ for the /Sentinel path; BASE_PATH= npm run build:pages for a domain root
+```
+
+* Same dashboard, trend rule, momentum, chart and share card. All 27 markets and every timeframe are open.
+* No server: each visitor's browser reads public futures candles from an exchange that allows browser access (`lib/gate-feed.ts`; the server's feed does not allow it) and runs the same validation and trend engine. Readings are rebuilt from completed candles and labelled recovered; history is not shared between visitors.
+* Not included: sign-in, plans and billing, admin, shared history and Social Pulse.
+* `.github/workflows/pages.yml` rebuilds and publishes it on every push to `main`. One-time setup: repository **Settings → Pages → Source: GitHub Actions**.
+* How it is wired: `NEXT_PUBLIC_SENTINEL_EDITION=static` (`lib/edition.ts`) switches the data calls, and the static build only picks up `*.static.tsx` route files (`app/page.static.tsx`, `app/layout.static.tsx`), so the server routes stay out.
+
 ## Checks
 
 ```bash

@@ -10,12 +10,13 @@
   "scripts": {
     "dev": "next dev -H 127.0.0.1 -p 8787",
     "build": "next build",
+    "build:pages": "node scripts/build-pages.mjs",
     "start": "next start -H 127.0.0.1 -p 8787",
     "db:init": "node scripts/db.mjs init",
     "db:verify": "node scripts/db.mjs verify",
     "test": "node --test tests/*.test.mjs",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint . --ignore-pattern .next"
+    "lint": "eslint . --ignore-pattern .next --ignore-pattern out"
   },
   "dependencies": {
     "drizzle-orm": "0.45.2",

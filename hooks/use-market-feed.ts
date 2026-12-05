@@ -13,6 +13,8 @@ import {
 } from "../lib/market-data";
 
 import { marketQuery, sourceKey } from '../lib/market-source';
+import { STATIC_EDITION } from '../lib/edition';
+import { fetchBrowserMarket } from '../lib/gate-feed';
 
 import {useRuntime,marketAllowed} from '../components/runtime-provider';
 
@@ -96,10 +98,10 @@ export function useMarketFeed(
       controller = new AbortController();
       const timeout = setTimeout(() => controller?.abort(), 20000);
       try {
-        const response = await fetch(
-          `/api/market?${marketQuery(symbol, interval)}`,
-          { cache: "no-store", signal: controller.signal },
-        );
+        // The static web preview has no /api/market; the browser reads the feed itself.
+        const response = STATIC_EDITION
+          ? await fetchBrowserMarket(symbol, interval, controller.signal)
+          : await fetch(`/api/market?${marketQuery(symbol, interval)}`, { cache: "no-store", signal: controller.signal });
         if (cancelled) return;
         if (!response.ok) {
           const body = await response.json().catch(() => null);

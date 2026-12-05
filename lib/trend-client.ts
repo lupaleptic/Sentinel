@@ -2,6 +2,7 @@ import { INTERVAL_MS, type Timeframe } from './config.ts';
 import { TREND_VERSION, type TrendResult } from './trend-engine.ts';
 import { DEFAULT_STRATEGY, type StrategyConfig } from './strategy-config.ts';
 import { MARKET_SOURCE, marketQuery, sourceKey } from './market-source.ts';
+import { STATIC_EDITION } from './edition.ts';
 const cache = new Map<string, TrendResult>(), pending = new Map<string, Promise<TrendResult>>();
 const listeners = new Map<string, Set<() => void>>(), nextAttempt = new Map<string, number>(), errors = new Map<string, string>();
 const deniedKeys = new Set<string>();
@@ -13,7 +14,13 @@ const notify = (key: string) => listeners.get(key)?.forEach(fn => fn());
 export function subscribeTrend(key: string, listener: () => void) { let set = listeners.get(key); if (!set)
     listeners.set(key, set = new Set()); set.add(listener); return () => { set.delete(listener); }; }
 export function trendIsCurrent(result: TrendResult | null, interval: Timeframe, now: number, version = TREND_VERSION) { return !!result && result.marketSource === MARKET_SOURCE && result.version === version && result.memory.snapshot?.ready && result.through >= Math.floor(now / INTERVAL_MS[interval]) * INTERVAL_MS[interval] && result.through <= now; }
-// Confirmations always come from the shared, authorized server history.
+// The server edition reads confirmations from the shared, authorized server
+// history. The static web preview has no server: it rebuilds them in the
+// browser from completed candles, labelled as recovered (origin 'direct').
+async function computeInBrowser(symbol: string, interval: Timeframe, config: StrategyConfig, previous: TrendResult | undefined) {
+    const [{ recoverDirectTrend }, { fetchBrowserKlines }] = await Promise.all([import('./trend-recovery.ts'), import('./gate-feed.ts')]);
+    return recoverDirectTrend(symbol, interval, Date.now(), previous, fetchBrowserKlines, config);
+}
 export function requestTrend(symbol: string, interval: Timeframe, force = false, config: StrategyConfig = DEFAULT_STRATEGY): Promise<TrendResult> {
     const key = trendKey(symbol, interval, config.version), saved = cache.get(key), now = Date.now();
     if (!/^[A-Z0-9]{2,25}USDT$/.test(symbol) || !Object.hasOwn(INTERVAL_MS, interval))
@@ -25,7 +32,7 @@ export function requestTrend(symbol: string, interval: Timeframe, force = false,
     if (!force && now < (nextAttempt.get(key) ?? 0))
         return saved ? Promise.resolve(saved) : Promise.reject(new Error(getTrendError(key) || 'Reading is updating'));
     let retryAt = now + 10000;
-    const job = (async () => {
+    const fetchShared = async (): Promise<TrendResult> => {
         const query = marketQuery(symbol, interval);
         query.set('version', config.version);
         const response = await fetch(`/api/trend?${query}`, { cache: 'no-store', signal: AbortSignal.timeout(35000) });
@@ -43,12 +50,15 @@ export function requestTrend(symbol: string, interval: Timeframe, force = false,
             }
             throw new Error(body.error || 'Shared trend history is unavailable.');
         }
-        const result = await response.json() as TrendResult;
+        return await response.json() as TrendResult;
+    };
+    const job = (async () => {
+        const result = STATIC_EDITION ? await computeInBrowser(symbol, interval, config, saved) : await fetchShared();
         if (result.marketSource !== MARKET_SOURCE || result.version !== config.version || result.symbol !== symbol || result.interval !== interval || !Number.isFinite(result.through) || result.through > Date.now() || !result.memory?.snapshot?.ready || !result.memory.last?.closed || result.memory.last.closeTime + 1 !== result.through || !Array.isArray(result.events) || result.events.some(e => e.version !== config.version))
             throw new Error('Invalid confirmed reading');
         const previous = cache.get(key);
         if (!previous || result.through >= previous.through)
-            cache.set(key, { ...result, origin: 'shared' });
+            cache.set(key, STATIC_EDITION ? result : { ...result, origin: 'shared' });
         errors.delete(key);
         deniedKeys.delete(key);
         nextAttempt.set(key, Date.now() + 5000);

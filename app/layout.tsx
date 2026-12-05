@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { asset } from "../lib/edition";
 
 export const metadata: Metadata = {
   title: "Sentinel Market Monitor",
@@ -11,8 +12,8 @@ export const metadata: Metadata = {
     title: "Sentinel Monitor",
   },
   icons: {
-    icon: "/favicon.svg",
-    shortcut: "/favicon.svg",
+    icon: asset("/favicon.svg"),
+    shortcut: asset("/favicon.svg"),
   },
 };
 

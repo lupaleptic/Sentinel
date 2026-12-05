@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useId, type ReactNode } from "react";
+import { asset } from "../lib/edition";
 export function Icon({
   name,
 }: {
@@ -174,7 +175,7 @@ export function Brand() {
     // eslint-disable-next-line @next/next/no-img-element -- static logo, already sized
     <img
       className="brand"
-      src="/sentinel-logo.png"
+      src={asset("/sentinel-logo.png")}
       width="1463"
       height="345"
       alt="Sentinel"

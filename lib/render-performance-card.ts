@@ -1,5 +1,6 @@
 import type { Timeframe } from "./config";
 import type { PerformanceSnapshot } from "./performance-share";
+import { asset } from "./edition";
 
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -16,8 +17,8 @@ export async function renderPerformanceCard(snapshot: PerformanceSnapshot, usern
   const template = negative ? "negative" : "positive";
   const logoTicker = snapshot.symbol.replace(/USDT$/, "");
   const [background, logo] = await Promise.all([
-    loadImage(`/share/${snapshot.tone}.svg`),
-    loadImage(logoTicker === "DOGS" ? `/share/dogs-${template}.png` : `/project-logos/${logoTicker.toLowerCase()}.png`).catch(() => null),
+    loadImage(asset(`/share/${snapshot.tone}.svg`)),
+    loadImage(asset(logoTicker === "DOGS" ? `/share/dogs-${template}.png` : `/project-logos/${logoTicker.toLowerCase()}.png`)).catch(() => null),
     document.fonts.load('400 32px "Mozilla Text Card"'),
     document.fonts.load('300 22.68px "Mozilla Text"'),
   ]);

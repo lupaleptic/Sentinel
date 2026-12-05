@@ -1,5 +1,6 @@
 "use client";
 
+import { STATIC_EDITION } from '../lib/edition';
 import { Icon } from "./primitives";
 
 export function TrainingPage({ onOverview }: { onOverview: () => void }) {
@@ -87,10 +88,10 @@ export function HelpPage({ onSettings, onRetry }: { onSettings: () => void; onRe
       <div className="help-layout">
         <section className="page-card help-questions" aria-label="Common questions">
           <details open><summary>Why is my reading delayed?</summary><p>Sentinel checks the futures feed about every 10 seconds and reconnects automatically. Check your connection, then retry the market feed. A grey timeframe square means a current reading is unavailable.</p></details>
-          <details><summary>Why is a timeframe locked?</summary><p>Starter includes 1H, 4H, 12H, and 1D. Plus and Pro include all timeframes. Explore membership previews in Settings. Changing a preview does not make a purchase.</p></details>
+          {!STATIC_EDITION && <details><summary>Why is a timeframe locked?</summary><p>Starter includes 1H, 4H, 12H, and 1D. Plus and Pro include all timeframes. Explore membership previews in Settings. Changing a preview does not make a purchase.</p></details>}
           <details><summary>Why does price performance show UNMEASURED?</summary><p>There is no active confirmed trend. The previous result ends when the reading changes to No confirmed trend and remains in Recent changes. A new confirmed uptrend or downtrend starts a fresh percentage and timer.</p></details>
           <details><summary>Why is no price reference available?</summary><p>A trend may have started before the available history. Sentinel waits for a known confirmation rather than inventing a starting point. If the history service is delayed, it retries automatically.</p></details>
-          <details><summary>Why is Social Pulse empty?</summary><p>Social Pulse is available in the Pro preview. Live values require a connected provider. Settings also includes sample values for exploring the interface.</p></details>
+          <details><summary>Why is Social Pulse empty?</summary><p>{STATIC_EDITION ? "Social Pulse is not part of the web preview. It comes with the full release." : "Social Pulse is available in the Pro preview. Live values require a connected provider. Settings also includes sample values for exploring the interface."}</p></details>
           <details><summary>Where are my preferences saved?</summary><p>Your selected market, timeframe, and membership preview are saved in this browser when browser storage is available. The sample Social Pulse toggle resets when the page reloads.</p></details>
           <details><summary>Does Closed mean the reading is fixed?</summary><p>Closed means that candle has finished. Its confirmed record stays unchanged. Later candles can confirm a new state, while live prices continue to move.</p></details>
         </section>

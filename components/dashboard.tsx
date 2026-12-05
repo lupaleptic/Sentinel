@@ -33,6 +33,7 @@ import { TrainingPage, AboutPage, HelpPage } from "./workspace-pages";
 
 import {useRuntime,marketAllowed} from './runtime-provider';
 import { marketTicker } from '../lib/market-source';
+import { asset, STATIC_EDITION } from '../lib/edition';
 
 function priceText(value: number) {
   const digits =
@@ -87,7 +88,7 @@ function MarketLogo({ ticker }: { ticker: string }) {
     <span className="market-logo-tile" data-ticker={ticker} aria-hidden="true">
       {/* eslint-disable-next-line @next/next/no-img-element -- small static tile with an onError fallback */}
       {failed ? <span>{ticker.slice(0,2)}</span> : <img
-        onError={()=>setFailed(true)} src={`/project-logos/${ticker.toLowerCase()}.png`}
+        onError={()=>setFailed(true)} src={asset(`/project-logos/${ticker.toLowerCase()}.png`)}
         alt=""
         width="32"
         height="32"
@@ -652,14 +653,14 @@ function SignalIntelligence({
             <strong>
               {tier === "Pro"
                 ? socialConnected ? "Social Pulse is active" : "Social Pulse is unavailable"
-                : "Social Pulse is locked"}
+                : STATIC_EDITION ? "Social Pulse is not in the web preview" : "Social Pulse is locked"}
             </strong>
             <small>
               {tier === "Pro"
                 ? socialConnected
                   ? "Activity and sentiment included."
                   : "A live data connection is needed."
-                : "Explore activity and sentiment with Pro."}
+                : STATIC_EDITION ? "It comes with the full release." : "Explore activity and sentiment with Pro."}
             </small>
           </span>
           <Icon name="arrow" />
@@ -832,15 +833,21 @@ export default function Dashboard({
         <WorkspaceTabs active={activeTab} onSelect={(tab) => selectTab(tab, false)} />
         <div className="header-actions">
           <span className="network-label">Perpetual futures</span>
-          {catalog.access.role!=="user"&&<Link className="account-link" href="/admin">Admin</Link>}
-          <a
-            className="account-link"
-            href={accountName ? "/account" : "/login"}
-            aria-label={accountName ? "Account" : "Log in"}
-          >
-            <Icon name="user" />
-            <span>{accountName ? "Account" : "Log in"}</span>
-          </a>
+          {STATIC_EDITION ? (
+            <span className="account-link web-preview-label" title="Browser-only preview. Accounts come with the full release.">Web preview</span>
+          ) : (
+            <>
+              {catalog.access.role!=="user"&&<Link className="account-link" href="/admin">Admin</Link>}
+              <a
+                className="account-link"
+                href={accountName ? "/account" : "/login"}
+                aria-label={accountName ? "Account" : "Log in"}
+              >
+                <Icon name="user" />
+                <span>{accountName ? "Account" : "Log in"}</span>
+              </a>
+            </>
+          )}
         </div>
       </header>
       <div className="app-shell">
@@ -862,8 +869,8 @@ export default function Dashboard({
             >
               <span className="plan-symbol">S</span>
               <span>
-                {catalog.access.source==="staff"?"Staff access":catalog.access.plan??"Preview"}
-                <small>{catalog.access.source}</small>
+                {STATIC_EDITION?"Web preview":catalog.access.source==="staff"?"Staff access":catalog.access.plan??"Preview"}
+                <small>{STATIC_EDITION?"All markets open":catalog.access.source}</small>
               </span>
               <Icon name="chevron" />
             </button>
@@ -1026,15 +1033,16 @@ export default function Dashboard({
                     <div>
                       <h3>A wider view of the market.</h3>
                       <p>
-                        Explore social activity and sentiment alongside the
-                        signal.
+                        {STATIC_EDITION
+                          ? "Social activity and sentiment come with the full release."
+                          : "Explore social activity and sentiment alongside the signal."}
                       </p>
                     </div>
                     <button
                       className="secondary-button"
                       onClick={() => selectTab("settings")}
                     >
-                      Explore Pro <Icon name="arrow" />
+                      {STATIC_EDITION ? "About the preview" : "Explore Pro"} <Icon name="arrow" />
                     </button>
                   </div>
                 </section>

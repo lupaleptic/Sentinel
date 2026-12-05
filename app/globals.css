@@ -1,21 +1,21 @@
 @import "tailwindcss";
 @font-face {
   font-family: "Mozilla Text";
-  src: url("/fonts/MozillaText-Light.ttf") format("truetype");
+  src: url("../public/fonts/MozillaText-Light.ttf") format("truetype");
   font-style: normal;
   font-weight: 300;
   font-display: swap;
 }
 @font-face {
   font-family: "Mozilla Text Card";
-  src: url("/fonts/MozillaText-Regular.ttf") format("truetype");
+  src: url("../public/fonts/MozillaText-Regular.ttf") format("truetype");
   font-style: normal;
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: "Sentinel";
-  src: url("/fonts/Sentinel-Medium.ttf") format("truetype");
+  src: url("../public/fonts/Sentinel-Medium.ttf") format("truetype");
   font-style: normal;
   font-weight: 500;
   font-display: swap;
@@ -389,6 +389,13 @@ img {
 }
 .account-link:hover {
   background: #282828;
+}
+.web-preview-label,
+.web-preview-label:hover {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--muted, #a3a3a3);
+  cursor: default;
 }
 .account-link .icon {
   width: 15px;
