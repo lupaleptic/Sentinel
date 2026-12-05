@@ -3647,3 +3647,18 @@ img {
 .momentum-plot .cross-ema, .momentum-plot .cross-gap, .momentum-plot .cross-area, .momentum-plot mask path { transition: d 0.9s ease; }
 .momentum-plot .signal-tip-pulse circle, .momentum-plot .cross-basis-tip { transition: cx 0.9s ease, cy 0.9s ease; }
 .momentum-plot stop { transition: stop-color 0.9s ease; }
+
+/* No side column: the overview and the chart span the full width. */
+.dashboard-grid, .dashboard-viewport > .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
+/* Support readings sit inside the chart, above the line. */
+.overview-panel > .signal-chart > .chart-toolbar { position: static; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin: 4px 0 6px; }
+.chart-support { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.chart-support > div { display: flex; align-items: baseline; gap: 8px; padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.06); }
+.chart-support dt { font-size: 0.75rem; color: #8a8a8a; }
+.chart-support dd { margin: 0; font-size: 0.8125rem; color: #ddd; white-space: nowrap; }
+.chart-support dd small { font-size: 0.75rem; color: #8a8a8a; margin-left: 4px; font-variant-numeric: tabular-nums; }
+.chart-support .is-positive dd { color: var(--green); }
+.chart-support .is-negative dd { color: var(--red); }
+.chart-support .is-live dt::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--green); vertical-align: middle; animation: tip-fade 1.8s ease-in-out infinite; }
+.chart-support.is-stale { opacity: 0.6; }
+@media (max-width: 600px) { .chart-support > div { padding: 4px 10px; } }

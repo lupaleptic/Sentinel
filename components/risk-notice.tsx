@@ -13,7 +13,7 @@ export function RiskNotice() {
       <section>
         <h3>How the states work</h3>
         <p>
-          Sentinel compares EMA 5 with the Bollinger middle line (SMA 20) and the MACD line (EMA 5 minus EMA 24) with 0. Both must agree for a trend. The main trend updates only when a candle closes; when the checks disagree, the direction is unclear.
+          Sentinel confirms a trend when price action and momentum agree. The main trend updates only when a candle closes; when they disagree, the direction is unclear.
         </p>
         <p>Live means the current candle is still open. Closed means that candle has finished. Early readings do not change a saved confirmation or its starting price.</p>
         <p>Price performance starts when an uptrend or downtrend is confirmed. It ends when the reading changes to No confirmed trend or the opposite direction. Every new confirmed trend starts a fresh result. Older changes can be recovered from completed candles and are labelled in history.</p>

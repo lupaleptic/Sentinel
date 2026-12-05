@@ -11,7 +11,6 @@ import {
   type Snapshot,
   type IndicatorState,
 } from "../lib/signals";
-import type { StrategyParameters } from "../lib/strategy-config";
 import type { Transition } from "../lib/market-data";
 import type { TrendState } from "../lib/trend-engine";
 import { stateName } from "../lib/chart-timeline";
@@ -51,33 +50,16 @@ function signedPercent(value: number) {
   const rounded = Math.round(value * 100) / 100;
   return `${rounded > 0 ? "+" : ""}${rounded.toFixed(2)}%`;
 }
-function compactNumber(value: number) {
-  const abs = Math.abs(value);
-  const digits = abs >= 100 ? 1 : abs >= 1 ? 3 : Math.min(10, Math.max(4, Math.ceil(-Math.log10(abs || 1)) + 3));
-  return `${value > 0 ? "+" : ""}${new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(value)}`;
+/** Plain-language support readings for the chart, from the last completed candle. */
+function supportReadings(s: Snapshot) {
+  if (!s.ready) return null;
+  const gap = ((s.emaValue - s.basisValue) / s.basisValue) * 100;
+  const pressure = direction(gap), drive = direction(s.macdValue);
+  return {
+    pressure: { tone: pressure, text: pressure === "positive" ? "Buyers ahead" : pressure === "negative" ? "Sellers ahead" : "Balanced", value: signedPercent(gap) },
+    drive: { tone: drive, text: drive === "positive" ? "Upward" : drive === "negative" ? "Downward" : "Flat" },
+  };
 }
-/** The two checks of the trend rule, read from the last completed candle. */
-function conditions(s: Snapshot, p: StrategyParameters) {
-  const ema = direction(s.emaValue - s.basisValue);
-  const macd = direction(s.macdValue);
-  return [
-    {
-      label: `EMA ${p.emaLength} vs BB middle`,
-      detail: `EMA ${p.emaLength} vs SMA ${p.bbLength}`,
-      display: signedPercent(((s.emaValue - s.basisValue) / s.basisValue) * 100),
-      tone: ema,
-      text: ema === "positive" ? "Above" : ema === "negative" ? "Below" : "Equal",
-    },
-    {
-      label: "MACD line",
-      detail: `EMA ${p.macdFast} − EMA ${p.macdSlow}`,
-      display: compactNumber(s.macdValue),
-      tone: macd,
-      text: macd === "positive" ? "Above 0" : macd === "negative" ? "Below 0" : "At 0",
-    },
-  ];
-}
-
 function MarketLogo({ ticker }: { ticker: string }) {
   const [failed,setFailed]=useState(false);
   return (
@@ -212,16 +194,23 @@ function SignalChart({
   stale,
   timeframe,
   series,
+  snapshot,
+  transition,
+  closedAt,
 }: {
   loading: boolean;
   stale: boolean;
   timeframe: Timeframe;
   series: Partial<Record<Timeframe, Candle[]>>;
+  snapshot: Snapshot;
+  transition: Transition;
+  closedAt: number | null;
 }) {
+  const support = supportReadings(snapshot);
+  const updateTime = closedAt === null ? null : new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(closedAt);
   const chartRef = useRef<HTMLElement>(null);
   const plotRef = useRef<SVGSVGElement>(null);
   const parameters = useRuntime().strategy.parameters;
-  const { emaLength } = parameters;
   // One point per timeframe, right now: smallest on the left, the selected
   // timeframe on the right. A lone timeframe draws a level line.
   const line = useMemo(() => timeframeLine(series, timeframe, parameters), [series, timeframe, parameters]);
@@ -287,7 +276,7 @@ function SignalChart({
     const place = () => {
       const w = plot.clientWidth, h = plot.clientHeight;
       if (!w || !h) return;
-      const vh = Math.round(Math.min(640, Math.max(176, (700 * h) / w)));
+      const vh = Math.round(Math.min(640, Math.max(110, (700 * h) / w)));
       setViewHeight(vh);
       const scale = Math.min(w / 700, h / vh);
       chart.style.setProperty("--axis-left", `${((w - 700 * scale) / 2 + 12 * scale).toFixed(1)}px`);
@@ -363,18 +352,33 @@ function SignalChart({
     <section
       ref={chartRef}
       className={`signal-chart ${stale ? "is-stale" : ""}`}
-      aria-label="EMA 5 and Bollinger middle line"
+      aria-label="Trend across timeframes"
     >
       <header className="chart-toolbar">
+        <dl className={`chart-support ${stale ? "is-stale" : ""}`} aria-label="Market support readings">
+          <div className={support && !stale ? `is-${support.pressure.tone}` : undefined}>
+            <dt>Pressure</dt>
+            <dd>{support ? <>{support.pressure.text} <small>{support.pressure.value}</small></> : "···"}</dd>
+          </div>
+          <div className={support && !stale ? `is-${support.drive.tone}` : undefined}>
+            <dt>Drive</dt>
+            <dd>{support ? support.drive.text : "···"}</dd>
+          </div>
+          <div className={transition.phase === "live" && !stale ? "is-live" : undefined}>
+            <dt>{stale ? "Feed" : transition.phase === "live" ? "Next confirmation" : "Last confirmation"}</dt>
+            <dd>{stale ? "Delayed" : updateTime ?? "···"}</dd>
+          </div>
+        </dl>
         <details className="chart-help">
           <summary aria-label="About direction">
             <Icon name="info" />
           </summary>
           <p>
-            One point per timeframe, right now: the smallest on the left, the selected timeframe on the right. Higher means
-            stronger upward momentum (EMA {emaLength} against the Bollinger middle line and the MACD line, open candle included);
-            the dashed line is no momentum either way. Colours show each timeframe&apos;s trend: green uptrend, blue no confirmed
-            trend, red downtrend. When the small timeframes turn, the left of the line moves first.
+            One point per timeframe, right now: the smallest on the left, the selected timeframe on the right. Higher
+            means stronger upward strength, lower means stronger downward strength; the dashed line is balanced. Colours
+            show each timeframe&apos;s trend: green uptrend, blue no confirmed trend, red downtrend. When the smaller
+            timeframes turn, the left of the line moves first. Pressure and Drive summarise the selected timeframe;
+            the trend is confirmed when its candle closes.
           </p>
         </details>
       </header>
@@ -383,7 +387,7 @@ function SignalChart({
           ref={plotRef}
           viewBox={`0 0 700 ${viewHeight}`}
           role="img"
-          aria-label="Recent EMA and Bollinger middle line, coloured by trend"
+          aria-label="Strength and trend of each timeframe, right now"
           aria-describedby="momentum-cursor-help"
           tabIndex={0}
           className="momentum-plot"
@@ -393,7 +397,7 @@ function SignalChart({
           onKeyDown={onKey}
           onBlur={() => moveTo(null)}
         >
-          <title>EMA and Bollinger middle line</title>
+          <title>Trend across timeframes</title>
           <defs>
             {gradientStops.length > 0 && (
               <linearGradient id={gradientId} gradientUnits="userSpaceOnUse" x1="12" y1="0" x2="688" y2="0">
@@ -454,7 +458,7 @@ function SignalChart({
         >
           <time>{TF_LABEL[active.timeframe]} · now</time>
           <strong className={`is-${stateClass(active.state)}`}>{stateName(active.state)}</strong>
-          <small>Momentum {active.score > 0 ? "+" : ""}{Math.round(active.score * 100)} · open candle included</small>
+          <small>Strength {active.score > 0 ? "+" : ""}{Math.round(active.score * 100)} · live</small>
         </div>
       )}
       {ticks.length > 0 && (
@@ -473,98 +477,6 @@ function SignalChart({
     </section>
   );
 }
-function SignalIntelligence({
-  closedAt,
-  snapshot,
-  state,
-  transition,
-  stale,
-  loading,
-}: {
-  closedAt: number | null;
-  snapshot: Snapshot;
-  state: IndicatorState;
-  transition: Transition;
-  stale: boolean;
-  loading: boolean;
-}) {
-  const parameters=useRuntime().strategy.parameters;
-  const rows = snapshot.ready ? conditions(snapshot,parameters) : [];
-  const tone = stale
-    ? "neutral"
-    : state === "UPTREND"
-        ? "positive"
-        : state === "DOWNTREND"
-          ? "negative"
-          : "neutral";
-  return (
-    <aside
-      className="intelligence"
-      id="signal-intelligence"
-      aria-label="Signal intelligence"
-    >
-      <header className="panel-heading">
-        <h2>Signal intelligence</h2>
-      </header>
-      <div className={`metrics-grid ${stale ? "is-stale" : ""}`}>
-        {(rows.length
-          ? rows
-          : [
-              { label: `EMA ${parameters.emaLength} vs BB middle` },
-              { label: "MACD line" },
-            ]
-        ).map((row) => (
-          <article className={`metric-card ${"tone" in row && !stale ? row.tone : ""}`} key={row.label}>
-            <h3>{row.label}</h3>
-            {"display" in row ? (
-              <>
-                <div className="metric-value">{row.display}</div>
-                <p>{row.text} <span className="metric-detail">· {row.detail}</span></p>
-              </>
-            ) : (
-              <>
-                <div className="metric-value empty-value">···</div>
-                <p>{loading ? "Connecting" : "No data"}</p>
-              </>
-            )}
-          </article>
-        ))}
-        <article
-          className={`metric-card candle-card wide ${tone} ${transition.phase === "live" && !stale && snapshot.ready ? "transition-live" : ""}`}
-        >
-          <h3>Candle status</h3>
-          <div className="metric-value">
-            {!snapshot.ready
-              ? "···"
-              : stale
-                ? "Delayed"
-                : transition.phase === "live"
-                  ? "Live"
-                  : "Closed"}
-          </div>
-
-          {snapshot.ready && !stale && (
-            <>
-              <p>{transition.phase === "live" ? "Closes at" : "Closed at"}</p>
-              {closedAt !== null ? (
-                <time
-                  className="candle-closed-at"
-                  dateTime={new Date(closedAt).toISOString()}
-                  title={`Candle ${transition.phase === "live" ? "closes" : "closed"} ${new Date(closedAt).toLocaleString()} (${Intl.DateTimeFormat().resolvedOptions().timeZone})`}
-                >
-                  <span>{new Intl.DateTimeFormat("en", { month: "short", day: "2-digit" }).format(closedAt)}</span>
-                  <span>· {new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).format(closedAt)}</span>
-                  <span>· Local time</span>
-                </time>
-              ) : <span className="candle-closed-at">Unavailable</span>}
-            </>
-          )}
-        </article>
-      </div>
-    </aside>
-  );
-}
-
 export default function Dashboard({
   accountName,
 }: {
@@ -889,17 +801,12 @@ export default function Dashboard({
                     stale={feed.stale}
                     timeframe={timeframe}
                     series={timeframeStates.symbol === symbol ? timeframeStates.candles : {}}
+                    snapshot={feed.snapshot}
+                    transition={feed.transition}
+                    closedAt={feed.closedAt}
                   />
                 </section>
               </div>
-              <SignalIntelligence
-                closedAt={feed.closedAt}
-                snapshot={feed.snapshot}
-                state={state}
-                transition={feed.transition}
-                stale={feed.stale}
-                loading={feed.loading}
-              />
               {catalog.access.social ? (
                 <SocialPulse data={social.data} loading={social.loading} />
               ) : (

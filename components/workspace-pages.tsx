@@ -22,16 +22,16 @@ export function TrainingPage({ onOverview }: { onOverview: () => void }) {
           <span className="guide-step">02 / Read the state</span>
           <h2>A square for every timeframe.</h2>
           <ul className="state-key">
-            <li><i className="trend-key up" /><div><strong>Uptrend</strong><p>EMA 5 is above the Bollinger middle line and the MACD line is above 0.</p></div></li>
-            <li><i className="trend-key down" /><div><strong>Downtrend</strong><p>EMA 5 is below the Bollinger middle line and the MACD line is below 0.</p></div></li>
-            <li><i className="trend-key undecided" /><div><strong>No confirmed trend</strong><p>The two checks disagree.</p></div></li>
+            <li><i className="trend-key up" /><div><strong>Uptrend</strong><p>Price action and momentum both point up.</p></div></li>
+            <li><i className="trend-key down" /><div><strong>Downtrend</strong><p>Price action and momentum both point down.</p></div></li>
+            <li><i className="trend-key undecided" /><div><strong>No confirmed trend</strong><p>The market has not settled on a direction.</p></div></li>
             <li><i className="trend-key unavailable" /><div><strong>Unavailable</strong><p>The reading is loading, delayed, or unavailable.</p></div></li>
           </ul>
         </section>
         <section className="page-card">
-          <span className="guide-step">03 / Look at the checks</span>
-          <h2>Two checks. Both must agree.</h2>
-          <p>Signal intelligence shows how far EMA 5 is from the Bollinger middle line (the 20-candle average) and where the MACD line (EMA 5 minus EMA 24) sits against 0.</p>
+          <span className="guide-step">03 / Read the chart</span>
+          <h2>Every timeframe on one line.</h2>
+          <p>The chart shows each timeframe right now, from the smallest on the left to the selected one on the right. Higher means stronger upward strength; the colour is that timeframe&apos;s trend. Pressure and Drive above the chart summarise the selected timeframe.</p>
           <p>Momentum, under the direction, shows whether the smaller timeframes agree with it. The nearest smaller timeframe counts most. When they turn against the trend, momentum eases.</p>
         </section>
         <section className="page-card">
@@ -61,7 +61,7 @@ export function AboutPage({ onNotice }: { onNotice: () => void }) {
       </header>
       <section className="page-card about-intro">
         <h2>See the state. Understand the conditions.</h2>
-        <p>Sentinel reads futures-market candles with one simple rule: EMA 5 against the Bollinger middle line, and the MACD line against 0. When both point the same way, that is the trend. Compare timeframes and see how the smaller ones line up.</p>
+        <p>Sentinel reads futures-market price action and momentum and confirms a trend when they agree. Compare timeframes and see how the smaller ones line up.</p>
       </section>
       <div className="guide-grid about-details">
         <section className="page-card">
