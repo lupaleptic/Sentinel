@@ -3599,27 +3599,6 @@ img {
 .metric-card.negative .metric-value { color: var(--red); }
 .metric-detail { color: #6f6f6f; }
 
-/* Overview chart: one stacked layer per timeframe. */
-.stack-layer { stroke: rgba(13, 13, 13, 0.55); stroke-width: 0.8; transition: opacity 0.3s; }
-.stack-top { fill: none; stroke: rgba(255, 255, 255, 0.35); stroke-width: 1; }
-.stack-label { font-size: 10px; letter-spacing: 0.04em; opacity: 0.85; }
-.stack-label.is-selected { font-weight: 600; opacity: 1; }
-.stack-tip { list-style: none; margin: 6px 0 0; padding: 6px 0 0; border-top: 1px solid rgba(255, 255, 255, 0.08); display: grid; gap: 2px; }
-.stack-tip li { display: grid; grid-template-columns: 8px 32px auto; align-items: center; gap: 6px; font-size: 0.72rem; color: #999; }
-.stack-tip li.is-selected { color: #eee; }
-.stack-tip i { width: 8px; height: 8px; border-radius: 2px; }
-.stack-tip span { color: inherit; white-space: nowrap; }
-
-/* Overview chart: momentum bands per timeframe. */
-.momentum-bands .chart-toolbar { justify-content: space-between; align-items: center; }
-.band-readout { margin: 0; min-height: 1.2em; font-size: 0.8rem; color: #bbb; }
-.band-plot { cursor: default; }
-.band { transition: opacity 0.3s; }
-.band.is-dim { opacity: 0.35; }
-.band-plot stop { transition: stop-color 0.8s ease; }
-.band-label { fill: #eee; font-size: 9px; letter-spacing: 0.02em; pointer-events: none; }
-.band-label-note { font-size: 5.5px; letter-spacing: 0.06em; fill: #fff; font-weight: 600; }
-
 /* Overview panel: one left edge (28px), no reserved empty columns, the
    direction block sits right under the price. */
 .overview-panel { --edge: 28px; }
