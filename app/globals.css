@@ -2983,10 +2983,19 @@ img {
    Compact natural layout comes first; fitting handles shorter windows without
    cutting off a panel. Mobile retains its normal vertical document flow. */
 @media (min-width: 1081px) {
+  /* Always present the app as a 16:9 frame, centred: black bars at the sides
+     on wider screens, above and below on taller ones (16:10, 4:3). The frame
+     never gets narrower than the desktop layout (1080px). */
+  html {
+    background: #000;
+  }
   .app {
     display: flex;
     flex-direction: column;
-    height: 100dvh;
+    width: max(1080px, min(100vw, calc(100dvh * 16 / 9)));
+    aspect-ratio: 16 / 9;
+    margin: max(0px, calc((100dvh - min(100vw * 9 / 16, 100dvh)) / 2)) auto 0;
+    background: var(--bg);
     overflow: hidden;
   }
   .app-header {
