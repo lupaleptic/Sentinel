@@ -1,7 +1,7 @@
 // The overview chart: live momentum per timeframe and the band layout.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { liveMomentum, momentumColour, momentumWord, bandLayout } from '../lib/momentum-bands.ts';
+import { liveMomentum, momentumGradient, momentumFamily, momentumWord, bandLayout } from '../lib/momentum-bands.ts';
 import { DEFAULT_PARAMETERS } from '../lib/strategy-config.ts';
 
 const candles = (prices) => prices.map((close, i) => ({ openTime: i * 60000, closeTime: (i + 1) * 60000 - 1, open: close, high: close, low: close, close, volume: 1, closed: true }));
@@ -21,11 +21,18 @@ test('the forming candle moves momentum in real time', () => {
   assert.ok(up > down);
 });
 
-test('colour runs green → blue → red', () => {
+test('colour families: green up, blue undecided, red down; stronger is brighter', () => {
+  assert.equal(momentumFamily(0.8), 'up');
+  assert.equal(momentumFamily(0.1), 'neutral');
+  assert.equal(momentumFamily(-0.5), 'down');
+  assert.equal(momentumFamily(null), 'none');
   const hue = (c) => Number(c.match(/^hsl\((\d+)/)[1]);
-  assert.ok(hue(momentumColour(1)) < 170);
-  assert.equal(hue(momentumColour(0)), 208);
-  assert.ok(hue(momentumColour(-1)) > 330);
+  const light = (c) => Number(c.match(/(\d+)%\)$/)[1]);
+  assert.ok(hue(momentumGradient(0.9).bright) < 170);
+  assert.ok(hue(momentumGradient(0).bright) > 215 && hue(momentumGradient(0).bright) < 240);
+  assert.ok(hue(momentumGradient(-0.9).bright) > 330);
+  assert.ok(light(momentumGradient(-1).bright) > light(momentumGradient(-0.3).bright));
+  assert.ok(light(momentumGradient(-1).deep) < light(momentumGradient(-1).bright));
   assert.equal(momentumWord(0.8), 'Strong up');
   assert.equal(momentumWord(-0.1), 'Undecided');
 });
