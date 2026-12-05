@@ -376,7 +376,7 @@ function SignalChart({
     const areaPath = `${emaPath} L${ema[n - 1][0]},${bottom} L${ema[0][0]},${bottom} Z`;
     return { ema, basis, emaPath, basisPath, gapPath, fade, areaPath, top: Math.min(...ema.map((p) => p[1])) };
   }, [lines, bottom]);
-  const emaPoints = geometry?.ema ?? [], basisPoints = geometry?.basis ?? [];
+  const emaPoints = geometry?.ema ?? [];
   return (
     <section
       ref={chartRef}
@@ -439,11 +439,10 @@ function SignalChart({
             style={gradientStops.length ? { fill: `url(#${gradientId})` } : undefined} />
           <path d={geometry?.basisPath} className="cross-basis" />
           <path d={geometry?.emaPath} className="cross-ema" style={gradientStops.length ? { stroke: `url(#${gradientId})` } : undefined} />
-          {basisPoints.length > 0 && <circle cx={basisPoints.at(-1)![0]} cy={basisPoints.at(-1)![1]} r="2.5" className="cross-basis-tip" />}
           {emaPoints.length > 0 && (
             <g className="signal-tip-pulse" style={lastColour ? { fill: lastColour } : undefined}>
-              <circle cx={emaPoints.at(-1)![0]} cy={emaPoints.at(-1)![1]} r="13" className="signal-tip-halo" />
-              <circle cx={emaPoints.at(-1)![0]} cy={emaPoints.at(-1)![1]} r="5.5" className="signal-tip" />
+              <circle cx={emaPoints.at(-1)![0]} cy={emaPoints.at(-1)![1]} r="6" className="signal-tip-halo" />
+              <circle cx={emaPoints.at(-1)![0]} cy={emaPoints.at(-1)![1]} r="2.75" className="signal-tip" />
             </g>
           )}
           {active && (

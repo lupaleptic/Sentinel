@@ -3695,3 +3695,6 @@ img {
 .state-summary .movement-percentage { font-size: clamp(1.75rem, 2.2vw, 2.5rem); line-height: 1.1; font-weight: 400; }
 @media (max-width: 1080px) { .state-summary .movement-percentage { font-size: 2rem; } }
 @media (max-width: 600px) { .state-summary .movement-percentage { font-size: 1.75rem; } }
+
+/* The steadier line is white and dashed, with no end dot. */
+.momentum-plot .cross-basis { stroke: rgba(255, 255, 255, 0.7); }
