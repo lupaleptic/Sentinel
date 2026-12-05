@@ -16,7 +16,7 @@ import type { Transition } from "../lib/market-data";
 import type { TrendState } from "../lib/trend-engine";
 import { stateName } from "../lib/chart-timeline";
 import { smoothPath } from "../lib/crossover-lines";
-import { cascadeLines } from "../lib/cascade-lines";
+import { timeframeLine, type LinePoint } from "../lib/timeframe-line";
 import type { Candle } from "../lib/market-data";
 import { useMarketFeed } from "../hooks/use-market-feed";
 import { useAllMarketRecording } from "../hooks/use-all-market-recording";
@@ -227,14 +227,14 @@ function SignalChart({
   const chartRef = useRef<HTMLElement>(null);
   const plotRef = useRef<SVGSVGElement>(null);
   const parameters = useRuntime().strategy.parameters;
-  const { emaLength, bbLength } = parameters;
-  // One line that zooms in towards now: the selected timeframe on the left,
-  // then each smaller timeframe, with the live 1-minute tail at the right.
-  const cascade = useMemo(() => cascadeLines(series, timeframe, parameters), [series, timeframe, parameters]);
-  const ready = cascade !== null;
-  const points = useMemo(() => cascade?.points ?? [], [cascade]);
+  const { emaLength } = parameters;
+  // One point per timeframe, right now: smallest on the left, the selected
+  // timeframe on the right. A lone timeframe draws a level line.
+  const line = useMemo(() => timeframeLine(series, timeframe, parameters), [series, timeframe, parameters]);
+  const ready = line !== null;
+  const points = useMemo<LinePoint[]>(() => !line ? [] : line.length === 1 ? [{ ...line[0], x: 0 }, line[0]] : line, [line]);
   const count = points.length;
-  const ticks = ready ? [...cascade.zones.map((z) => ({ position: z.from, label: TF_LABEL[z.timeframe] })), { position: 1, label: "Now" }] : [];
+  const ticks = line && line.length > 1 ? line.map((p) => ({ position: p.x, label: TF_LABEL[p.timeframe] })) : line ? [{ position: 1, label: TF_LABEL[line[0].timeframe] }] : [];
   const uid = useId().replace(/:/g, "");
   const gradientId = `trend-colour-${uid}`, maskId = `trend-mask-${uid}`;
   // Each point is coloured by its own timeframe's trend: red down, blue no
@@ -242,7 +242,7 @@ function SignalChart({
   const colourOf = (state: TrendState) => state === "UPTREND" ? "var(--green)" : state === "DOWNTREND" ? "var(--red)" : "var(--blue)";
   const gradientStops = useMemo(() => points.map((p) => ({ offset: p.x, colour: colourOf(p.state) })), [points]);
   const lastColour = gradientStops.at(-1)?.colour;
-  const cursorKey = `${timeframe}|${points[0]?.openTime}`;
+  const cursorKey = timeframe;
   const [cursorAt, setCursorAt] = useState<{ key: string; index: number } | null>(null);
   const cursor = cursorAt?.key === cursorKey ? cursorAt.index : null;
   const setCursor = (index: number | null) => setCursorAt(index === null ? null : { key: cursorKey, index });
@@ -250,7 +250,6 @@ function SignalChart({
   const tipLeft = tip.left;
   const active = cursor !== null && cursor < count ? points[cursor] : null;
   const xAt = (i: number) => 12 + (points[i]?.x ?? 0) * 676;
-  const tooltipFormat = useMemo(() => new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }), []);
   const placeTip = (i: number) => {
     const svg = plotRef.current, chart = chartRef.current;
     const ctm = svg?.getScreenCTM();
@@ -340,12 +339,13 @@ function SignalChart({
   const geometry = useMemo(() => {
     if (points.length < 2) return null;
     const n = points.length, x = (i: number) => 12 + points[i].x * 676;
-    const all = points.flatMap((p) => [p.ema, p.basis]);
-    const low = Math.min(...all), high = Math.max(...all), pad = (high - low) * 0.08 || Math.abs(high) * 0.001 || 1;
+    // Fixed scale: +1 (strong up) at the top, −1 (strong down) at the bottom,
+    // the dashed line is 0 (no momentum either way).
+    const low = -1, high = 1, pad = 0.12;
     const top = 18, base = bottom - 10;
     const y = (v: number) => base - ((v - (low - pad)) / (high - low + 2 * pad)) * (base - top);
-    const ema: [number, number][] = points.map((p, i) => [x(i), y(p.ema)]);
-    const basis: [number, number][] = points.map((p, i) => [x(i), y(p.basis)]);
+    const ema: [number, number][] = points.map((p, i) => [x(i), y(p.score)]);
+    const basis: [number, number][] = points.map((_, i) => [x(i), y(0)]);
     const emaPath = smoothPath(ema), basisPath = smoothPath(basis);
     // The gap between the lines fades from the trend colour at the EMA line to
     // the background at the dashed line. The mask stacks nested bands that all
@@ -361,9 +361,9 @@ function SignalChart({
     // The area under the EMA line, down to the baseline, carries the same
     // colours and fades out towards the bottom.
     const areaPath = `${emaPath} L${ema[n - 1][0]},${bottom} L${ema[0][0]},${bottom} Z`;
-    const seams = (cascade?.zones ?? []).slice(1).map((z) => 12 + z.from * 676);
+    const seams = (line && line.length > 1 ? line : []).map((p) => 12 + p.x * 676);
     return { ema, basis, emaPath, basisPath, gapPath, fade, areaPath, seams, top: Math.min(...ema.map((p) => p[1])) };
-  }, [points, cascade, bottom]);
+  }, [points, line, bottom]);
   const emaPoints = geometry?.ema ?? [], basisPoints = geometry?.basis ?? [];
   return (
     <section
@@ -377,10 +377,10 @@ function SignalChart({
             <Icon name="info" />
           </summary>
           <p>
-            The line zooms in towards now. The left part is the selected timeframe; each smaller timeframe then
-            takes over a closer slice of time, so the right end is the live 1-minute line. The solid line is EMA {emaLength}
-            and the dashed line the Bollinger middle line (SMA {bbLength}) of that timeframe. Colours show each timeframe&apos;s
-            trend: red downtrend, blue no confirmed trend, green uptrend. When a small timeframe turns, the tail turns first.
+            One point per timeframe, right now: the smallest on the left, the selected timeframe on the right. Higher means
+            stronger upward momentum (EMA {emaLength} against the Bollinger middle line and the MACD line, open candle included);
+            the dashed line is no momentum either way. Colours show each timeframe&apos;s trend: green uptrend, blue no confirmed
+            trend, red downtrend. When the small timeframes turn, the left of the line moves first.
           </p>
         </details>
       </header>
@@ -449,7 +449,7 @@ function SignalChart({
         </div>
       )}
       <p id="momentum-cursor-help" className="sr-only">
-        Move the pointer over the chart, or focus it and use the arrow keys, to see each point&apos;s timeframe, time and trend.
+        Move the pointer over the chart, or focus it and use the arrow keys, to see each timeframe&apos;s trend and momentum.
       </p>
       {active && (
         <div
@@ -458,17 +458,9 @@ function SignalChart({
           role="status"
           aria-live="polite"
         >
-          <time dateTime={new Date(active.openTime).toISOString()}>
-            {TF_LABEL[active.timeframe]} · {tooltipFormat.format(active.openTime)}
-          </time>
-          {active.forming ? (
-            <>
-              <strong className={`is-${stateClass(active.state)}`}>{stateName(active.state)}</strong>
-              <small>Open candle · can still change</small>
-            </>
-          ) : (
-            <strong className={`is-${stateClass(active.state)}`}>{stateName(active.state)}</strong>
-          )}
+          <time>{TF_LABEL[active.timeframe]} · now</time>
+          <strong className={`is-${stateClass(active.state)}`}>{stateName(active.state)}</strong>
+          <small>Momentum {active.score > 0 ? "+" : ""}{Math.round(active.score * 100)} · open candle included</small>
         </div>
       )}
       {ticks.length > 0 && (

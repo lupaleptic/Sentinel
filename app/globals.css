@@ -3643,3 +3643,7 @@ img {
   .overview-panel > .signal-chart { padding-top: 0; }
 }
 .chart-seam { stroke: rgba(255, 255, 255, 0.06); stroke-width: 1; stroke-dasharray: 2 4; vector-effect: non-scaling-stroke; }
+/* The line moves smoothly as each timeframe's live reading changes. */
+.momentum-plot .cross-ema, .momentum-plot .cross-gap, .momentum-plot .cross-area, .momentum-plot mask path { transition: d 0.9s ease; }
+.momentum-plot .signal-tip-pulse circle, .momentum-plot .cross-basis-tip { transition: cx 0.9s ease, cy 0.9s ease; }
+.momentum-plot stop { transition: stop-color 0.9s ease; }
