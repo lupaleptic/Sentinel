@@ -1,12 +1,13 @@
 "use client";
 import { useState } from 'react';
 import type { ManagedPlan } from '../lib/admin-types';
-export function AccountActions({ plans, connected, customer, staff, suspended }: {
+export function AccountActions({ plans, connected, customer, staff, suspended, chosen }: {
     plans: ManagedPlan[];
     connected: boolean;
     customer: boolean;
     staff: boolean;
     suspended: boolean;
+    chosen?: string;
 }) {
     const [busy, setBusy] = useState(false), [error, setError] = useState('');
     async function act(action: string, plan?: string) { if (busy)
@@ -27,5 +28,5 @@ export function AccountActions({ plans, connected, customer, staff, suspended }:
         setError((e as Error).message);
         setBusy(false);
     } }
-    return <div className="account-billing">{error && <p role="alert">{error}</p>}{customer && <button className="secondary-button" disabled={busy || !connected} onClick={() => void act('portal')}>Manage billing</button>}{!staff && plans.filter(p => p.enabled).map(p => <button key={p.id} className="secondary-button" disabled={busy || !connected || !p.stripePriceId || suspended} onClick={() => void act('checkout', p.id)}>{p.id} · ${(p.priceCents / 100).toFixed(2)} / month</button>)}{!connected && <p className="account-note">Payments are not connected yet. Existing trial and complimentary access remain available until their expiry.</p>}</div>;
+    return <div className="account-billing">{error && <p role="alert">{error}</p>}{customer && <button className="secondary-button" disabled={busy || !connected} onClick={() => void act('portal')}>Manage billing</button>}{!staff && plans.filter(p => p.enabled).map(p => <button key={p.id} className={p.id === chosen ? "primary-button" : "secondary-button"} disabled={busy || !connected || !p.stripePriceId || suspended} onClick={() => void act('checkout', p.id)}>{p.id} · ${(p.priceCents / 100).toFixed(2)} / month</button>)}{!connected && <p className="account-note">Payments are not connected yet. Existing trial and complimentary access remain available until their expiry.</p>}</div>;
 }

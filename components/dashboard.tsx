@@ -849,7 +849,12 @@ export default function Dashboard({
             <span>
               Sentinel <span>/</span> Signal intelligence
             </span>
-            <span>Not a forecast or recommendation.</span>
+            <span className="workspace-footer-links">
+              <Link href="/pricing/">Pricing</Link>
+              <Link href="/terms/">Terms</Link>
+              <Link href="/privacy/">Privacy</Link>
+              <span>Not a forecast or recommendation.</span>
+            </span>
           </footer>
         </div>
         {WORKSPACE_TABS.filter((tab) => tab.id !== "overview").map((tab) => (

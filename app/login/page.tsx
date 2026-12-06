@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LegalLinks } from "../../components/legal-page";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { getUser, signOutPath } from "../identity";
@@ -128,6 +129,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<Re
       <footer className="auth-footer">
         <span>Sentinel / Market intelligence</span>
         <span>Market information only. Not financial advice.</span>
+        <LegalLinks />
       </footer>
     </main>
   );

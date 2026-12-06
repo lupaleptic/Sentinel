@@ -1,0 +1,38 @@
+# Fly.io deployment for the full Sentinel server. See LAUNCH.md.
+# Change `app` to the name you create with `fly apps create`.
+app = "sentinel-markets"
+primary_region = "fra"
+
+[build]
+  [build.args]
+    NEXT_PUBLIC_SENTINEL_SHARE_URL = "https://sentinel-markets.fly.dev"
+    NEXT_PUBLIC_SENTINEL_LEGAL_NAME = "Sentinel"
+    NEXT_PUBLIC_SENTINEL_CONTACT_EMAIL = ""
+    NEXT_PUBLIC_SENTINEL_GOVERNING_LAW = ""
+
+[env]
+  SENTINEL_ORIGIN = "https://sentinel-markets.fly.dev"
+  SENTINEL_DB_PATH = "/data/sentinel.sqlite"
+
+# SQLite: exactly one always-on machine with a persistent volume.
+[mounts]
+  source = "sentinel_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "20s"
+    interval = "30s"
+    timeout = "5s"
+    method = "GET"
+    path = "/pricing"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

@@ -64,6 +64,10 @@ npm run lint        # no errors or warnings
 
 The smoke test (`tests/http-smoke.test.mjs`) starts `next start` on a throwaway database. A test-only preload (`tests/support/synthetic-feed.mjs`) gives it synthetic candles, so it needs no network. It covers: pages render; no provider names leak; guest/locked/3m gates; wrong feed token or version; reproducible shared trend IDs; forged identity headers and tampered cookies ignored; owner bootstrap; staff access; admin page; same-origin mutation guard; Starter 5-vs-6 market limit; and billing disconnected.
 
+## Going live
+
+See **LAUNCH.md** for the step-by-step: Fly.io (`Dockerfile`, `fly.toml`), Auth0 sign-in and Stripe billing.
+
 ## Environment variables
 
 See `.env.example`. Summary:

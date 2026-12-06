@@ -4,9 +4,11 @@ import {AccountActions} from '../../components/account-actions';
 import type { Metadata } from "next";
 import { requireUser, signOutPath } from "../identity";
 import { Brand, Icon } from "../../components/primitives";
+import { LegalLinks } from "../../components/legal-page";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Account · Sentinel" };
-export default async function Account() {
+export default async function Account({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const wanted = (await searchParams).plan;
   const user = await requireUser("/account");
   const account=await currentAccount();
   const catalog=await runtimeCatalog();
@@ -52,7 +54,7 @@ export default async function Account() {
           </dl>
           <p className="account-note">{catalog.access.source} access{catalog.access.expiresAt?` until ${new Date(catalog.access.expiresAt).toLocaleString()}`:''}. {account?.status==='suspended'?'This account is suspended.':''}</p>
           {account?.billing_plan&&<p className="account-note">Billing: {account.billing_plan} · {account.billing_status}{account.cancel_at_end?' · Cancels at the end of this billing period':''}</p>}
-          <AccountActions plans={catalog.plans} connected={catalog.billingConnected} customer={!!account?.customer_id} staff={catalog.access.role!=='user'} suspended={account?.status==='suspended'}/>
+          <AccountActions plans={catalog.plans} connected={catalog.billingConnected} customer={!!account?.customer_id} staff={catalog.access.role!=='user'} suspended={account?.status==='suspended'} chosen={typeof wanted === 'string' ? wanted : undefined}/>
           {catalog.access.role!=='user'&&<Link className="secondary-button" href="/admin">Open admin</Link>}
           <Link className="primary-button" href="/">
             Open dashboard <Icon name="arrow" />
@@ -68,6 +70,7 @@ export default async function Account() {
       <footer className="auth-footer">
         <span>Sentinel / Account</span>
         <span>Market information only. Not financial advice.</span>
+        <LegalLinks />
       </footer>
     </main>
   );
