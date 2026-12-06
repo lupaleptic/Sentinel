@@ -16,6 +16,7 @@ export async function adminDb() {
     const db = await getRawDb();
     if (!seeded)
         seeded = (async () => {
+            await db.prepare('CREATE TABLE IF NOT EXISTS sentinel_settings (key text PRIMARY KEY NOT NULL, value text NOT NULL, updated_at integer NOT NULL)').run();
             const now = Date.now(), all = JSON.stringify(TIMEFRAMES);
             await db.batch([
                 ...PAIRS.map((p, i) => db.prepare('INSERT INTO sentinel_markets (symbol,name,ticker,category,status,sort_order,timeframes,updated_at) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING').bind(p.symbol, p.name, p.ticker, 'Crypto', 'active', i, all, now)),
@@ -52,4 +53,16 @@ export async function recordFeedHealth(symbol: string, interval: Timeframe, ok: 
     catch {
         console.error('Feed health could not be recorded');
     }
+}
+
+export type Announcement = { message: string; tone: 'info' | 'warning'; updatedAt: number };
+/** The dashboard banner set in Admin -> Overview, or null when none is set. */
+export async function getAnnouncement(): Promise<Announcement | null> {
+    const db = await adminDb();
+    const row = await db.prepare("SELECT value, updated_at FROM sentinel_settings WHERE key='announcement'").first<Row>();
+    if (!row) return null;
+    try {
+        const v = JSON.parse(row.value) as { message?: string; tone?: string };
+        return v.message ? { message: v.message, tone: v.tone === 'warning' ? 'warning' : 'info', updatedAt: row.updated_at } : null;
+    } catch { return null; }
 }

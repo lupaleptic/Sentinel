@@ -92,6 +92,12 @@ CREATE TABLE `sentinel_plans` (
 );
 
 
+CREATE TABLE `sentinel_settings` (
+	`key` text PRIMARY KEY NOT NULL,
+	`value` text NOT NULL,
+	`updated_at` integer NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE `sentinel_state` (
 	`id` text PRIMARY KEY NOT NULL,
 	`live_version` text NOT NULL,

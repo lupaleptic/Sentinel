@@ -1,4 +1,4 @@
-import { adminDb, listMarkets, listPlans, publishedStrategy, type Row } from './admin-store';
+import { adminDb, listMarkets, listPlans, publishedStrategy, getAnnouncement, type Row } from './admin-store';
 import { getUser } from '../app/identity';
 import { AccessError, OWNER_EMAIL, resolveAccess } from '../lib/access-policy';
 import type { Timeframe } from '../lib/config';
@@ -34,7 +34,7 @@ export async function currentAccount() {
 export async function requireAdmin(ownerOnly = false) { const user = await currentAccount(); if (!user)
     throw new AccessError('Sign in to continue.', 401); if (user.status !== 'active' || !['owner', 'admin', 'support'].includes(user.role) || (ownerOnly && user.role !== 'owner'))
     throw new AccessError('You do not have permission for this action.'); return user; }
-export async function runtimeCatalog(): Promise<RuntimeCatalog> { const [user, markets, plans, strategy] = await Promise.all([currentAccount(), listMarkets(), listPlans(), publishedStrategy()]); return { markets: markets.filter(m => m.status !== 'hidden'), plans, strategy, access: resolveAccess(user, plans), billingConnected: !!process.env.STRIPE_SECRET_KEY && !!process.env.STRIPE_WEBHOOK_SECRET }; }
+export async function runtimeCatalog(): Promise<RuntimeCatalog> { const [user, markets, plans, strategy, announcement] = await Promise.all([currentAccount(), listMarkets(), listPlans(), publishedStrategy(), getAnnouncement()]); return { markets: markets.filter(m => m.status !== 'hidden'), plans, strategy, access: resolveAccess(user, plans), billingConnected: !!process.env.STRIPE_SECRET_KEY && !!process.env.STRIPE_WEBHOOK_SECRET, announcement }; }
 export async function requireMarketAccess(symbol: string, interval: Timeframe, social = false) {
     const [user, markets, plans] = await Promise.all([currentAccount(), listMarkets(), listPlans()]);
     const access = resolveAccess(user, plans);

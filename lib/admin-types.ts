@@ -42,4 +42,5 @@ export type RuntimeCatalog = {
     strategy: StrategyConfig;
     access: AccessProfile;
     billingConnected: boolean;
+    announcement?: { message: string; tone: 'info' | 'warning'; updatedAt: number } | null;
 };

@@ -1,5 +1,5 @@
 import { storageKey } from './feed-identity';
-import { adminDb, listMarkets, listPlans, type Row } from './admin-store';
+import { adminDb, listMarkets, listPlans, getAnnouncement, type Row } from './admin-store';
 import { requireAdmin } from './accounts';
 import { AccessError, canEdit, safeInteger, safeText, validateTimeframes } from '../lib/access-policy';
 import { validateParameters } from '../lib/strategy-config';
@@ -40,6 +40,19 @@ export async function adminAction(body: Row) {
     const db = await adminDb();
     const action = body.action;
     const now = Date.now();
+    if (action === 'announcement.save') {
+        // An empty message clears the banner. Saved and audited together.
+        const message = typeof body.message === 'string' ? body.message.trim() : '';
+        if (message.length > 280)
+            throw new AccessError('Keep the announcement under 280 characters.', 400);
+        const tone = body.tone === 'warning' ? 'warning' : 'info';
+        const before = await getAnnouncement();
+        const write = message
+            ? db.prepare(`INSERT INTO sentinel_settings (key,value,updated_at) SELECT 'announcement',?,? WHERE ${actorCondition} ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at`).bind(JSON.stringify({ message, tone }), now, ...actorParams(actor))
+            : db.prepare(`DELETE FROM sentinel_settings WHERE key='announcement' AND ${actorCondition}`).bind(...actorParams(actor));
+        await db.batch([audit(db, actor, message ? 'announcement.saved' : 'announcement.cleared', 'announcement', before, message ? { message, tone } : null), write]);
+        return { message: message ? 'Announcement published on the dashboard.' : 'Announcement removed.' };
+    }
     if (action === 'market.save') {
         const symbol = safeText(body.symbol, 'Symbol', 30).toUpperCase();
         if (!/^[A-Z0-9]{2,25}USDT$/.test(symbol))
@@ -199,7 +212,7 @@ export async function adminSnapshot(query: URLSearchParams) {
     const page = Math.floor(Math.max(0, Math.min(10000, Number(query.get('page')) || 0))), q = (query.get('q') ?? '').slice(0, 100), symbol = (query.get('symbol') ?? '').slice(0, 30), interval = (query.get('interval') ?? '').slice(0, 10), version = (query.get('version') ?? '').slice(0, 100);
     const where = 'WHERE (email LIKE ? OR name LIKE ?)';
     const search = `%${q}%`;
-    const [markets, plans, users, total, strategies, state, audits, events, health, counts, revenue] = await Promise.all([
+    const [markets, plans, users, total, strategies, state, audits, events, health, counts, revenue, announcement] = await Promise.all([
         listMarkets(true), listPlans(), db.prepare(`SELECT * FROM sentinel_users ${where} ORDER BY created_at DESC LIMIT 50 OFFSET ?`).bind(search, search, page * 50).all<Row>(),
         db.prepare(`SELECT COUNT(*) count FROM sentinel_users ${where}`).bind(search, search).first<Row>(),
         db.prepare('SELECT * FROM sentinel_strategies ORDER BY created_at DESC LIMIT 100').all<Row>(), db.prepare("SELECT * FROM sentinel_state WHERE id='global'").first<Row>(),
@@ -208,6 +221,7 @@ export async function adminSnapshot(query: URLSearchParams) {
         db.prepare('SELECT * FROM sentinel_feed_health WHERE symbol LIKE ? ORDER BY checked_at DESC LIMIT 500').bind(storageKey('%')).all<Row>(),
         db.prepare("SELECT COUNT(*) users,SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) active,SUM(CASE WHEN billing_status='active' AND period_end>? THEN 1 ELSE 0 END) paid,SUM(CASE WHEN grant_until>? THEN 1 ELSE 0 END) complimentary FROM sentinel_users").bind(Date.now(), Date.now()).first<Row>(),
         db.prepare("SELECT COALESCE(SUM(amount_cents),0) cents FROM sentinel_billing_events WHERE type='invoice.paid' AND currency='usd' AND created_at>=?").bind(Date.now() - 30 * 86400000).first<Row>(),
+        getAnnouncement(),
     ]);
-    return { actor: { name: actor.name, email: actor.email, role: actor.role }, markets, plans, users: actor.role === 'support' ? users.results.map(u => ({ id: u.id, email: u.email, name: u.name, role: u.role, status: u.status, auth_id: !!u.auth_id, last_seen: u.last_seen, billing_plan: u.billing_plan, billing_status: u.billing_status, period_end: u.period_end, grant_plan: u.grant_plan, grant_until: u.grant_until })) : users.results, userTotal: total!.count, page, strategies: actor.role === 'support' ? [] : strategies.results.map(s => ({ ...s, parameters: JSON.parse(s.parameters) })), state, audits: actor.role === 'support' ? [] : audits.results, events: events.results.map(e => JSON.parse(e.payload)), health: health.results.map((h): Row => ({ ...h, symbol: h.symbol.slice(storageKey('').length), message: /binance|mexc|https?:\/\//i.test(h.message ?? '') ? 'The chart feed is temporarily unavailable.' : h.message })), counts: { ...counts, paymentsCents: actor.role === 'support' ? 0 : revenue!.cents }, billing: { connected: !!process.env.STRIPE_SECRET_KEY && !!process.env.STRIPE_WEBHOOK_SECRET, provider: 'Stripe' }, generatedAt: Date.now() };
+    return { actor: { name: actor.name, email: actor.email, role: actor.role }, markets, plans, users: actor.role === 'support' ? users.results.map(u => ({ id: u.id, email: u.email, name: u.name, role: u.role, status: u.status, auth_id: !!u.auth_id, last_seen: u.last_seen, billing_plan: u.billing_plan, billing_status: u.billing_status, period_end: u.period_end, grant_plan: u.grant_plan, grant_until: u.grant_until })) : users.results, userTotal: total!.count, page, strategies: actor.role === 'support' ? [] : strategies.results.map(s => ({ ...s, parameters: JSON.parse(s.parameters) })), state, audits: actor.role === 'support' ? [] : audits.results, events: events.results.map(e => JSON.parse(e.payload)), health: health.results.map((h): Row => ({ ...h, symbol: h.symbol.slice(storageKey('').length), message: /binance|mexc|https?:\/\//i.test(h.message ?? '') ? 'The chart feed is temporarily unavailable.' : h.message })), counts: { ...counts, paymentsCents: actor.role === 'support' ? 0 : revenue!.cents }, billing: { connected: !!process.env.STRIPE_SECRET_KEY && !!process.env.STRIPE_WEBHOOK_SECRET, provider: 'Stripe' }, announcement, generatedAt: Date.now() };
 }

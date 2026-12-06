@@ -3729,3 +3729,10 @@ img {
 .pricing-card .primary-button, .pricing-card .secondary-button { justify-content: center; text-align: center; }
 .pricing-note { margin-top: 28px; font-size: 0.8125rem; color: #8a8a8a; max-width: 720px; }
 @media (max-width: 900px) { .pricing-grid { grid-template-columns: minmax(0, 1fr); } .legal-main, .pricing-main { padding: 40px 20px 56px; } }
+
+/* Announcement from Admin -> Overview, above the timeframes. */
+.announcement-banner { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; padding: 10px 16px; border: 1px solid #2f2f2f; background: #141414; color: #e8e8e8; font-size: 0.9375rem; }
+.announcement-banner.is-warning { border-color: #6b4a1f; background: #1f170c; color: #f3d9b1; }
+.announcement-banner p { margin: 0; flex: 1; }
+.announcement-banner button { border: 0; background: none; color: inherit; opacity: 0.6; font-size: 1.25rem; line-height: 1; cursor: pointer; padding: 0 4px; }
+.announcement-banner button:hover { opacity: 1; }

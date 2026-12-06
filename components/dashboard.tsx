@@ -21,6 +21,7 @@ import { LiveMovement } from "./live-movement";
 import { TrendHistory } from "./trend-history";
 import { TrendSummary } from "./trend-summary";
 import { TimeframeButtons } from "./timeframe-buttons";
+import { AnnouncementBanner } from "./announcement-banner";
 import { WorkspaceTabs, WORKSPACE_TABS, workspaceTabFromHash, type WorkspaceTab } from "./workspace-tabs";
 import { SettingsPage } from "./settings-page";
 import { TrainingPage, AboutPage, HelpPage } from "./workspace-pages";
@@ -753,6 +754,7 @@ export default function Dashboard({
           <div className="dashboard-viewport" ref={viewportRef}>
             <div className="dashboard-grid" ref={contentRef}>
               <div className="market-column">
+                <AnnouncementBanner />
                 <TimeframeButtons
                   symbol={symbol}
                   selected={timeframe}
