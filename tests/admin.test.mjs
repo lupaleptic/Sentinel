@@ -34,7 +34,7 @@ function provider(input){
 
 test('migrations and seed preserve existing history; anonymous access is limited on the server',async()=>{
  sqlite.prepare('INSERT INTO trend_events (id,symbol,interval,version,confirmed_at,payload) VALUES (?,?,?,?,?,?)').run('historic','BTCUSDT','1h','old',1,'{}');
- await adminDb();assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM sentinel_markets').get().n,27);assert.equal(row('sentinel_markets','THEUSDT','symbol').status,'active');assert.ok(row('trend_events','historic'));assert.deepEqual((await publishedStrategy()).parameters,DEFAULT_PARAMETERS);
+ await adminDb();assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM sentinel_markets').get().n,28);assert.equal(row('sentinel_markets','THEUSDT','symbol').status,'active');assert.ok(row('trend_events','historic'));assert.deepEqual((await publishedStrategy()).parameters,DEFAULT_PARAMETERS);
  await requireMarketAccess('BTCUSDT','1h');await assert.rejects(requireMarketAccess('ETHUSDT','1h'),e=>e.status===401);await assert.rejects(requireAdmin(),e=>e.status===401);
 });
 test('owner bootstrap uses the verified identity, is audited once, and cannot be reassigned',async()=>{

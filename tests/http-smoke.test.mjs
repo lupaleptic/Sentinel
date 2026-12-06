@@ -56,11 +56,11 @@ test('dashboard, sign-in and account pages render without provider names', { ski
   assert.equal((await fetch(`${ORIGIN}/fonts/Sentinel-Medium.ttf`)).status, 200);
 });
 
-test('guest runtime: 27 markets in order, preview access, forged identity headers ignored', { skip: !built }, async () => {
+test('guest runtime: 28 markets in order, preview access, forged identity headers ignored', { skip: !built }, async () => {
   const { status, body } = await json('/api/runtime', { headers: { 'oai-authenticated-user-id': 'x', 'oai-authenticated-user-email': OWNER, 'x-forwarded-user': OWNER } });
   assert.equal(status, 200);
-  assert.equal(body.markets.length, 27); assert.equal(body.markets[0].symbol, 'BTCUSDT');
-  assert.deepEqual(body.markets.slice(-2).map((m) => m.symbol), ['SAGAUSDT', 'THEUSDT']);
+  assert.equal(body.markets.length, 28); assert.equal(body.markets[0].symbol, 'BTCUSDT');
+  assert.deepEqual(body.markets.slice(-3).map((m) => m.symbol), ['SAGAUSDT', 'THEUSDT', 'RIVERUSDT']);
   assert.equal(body.access.source, 'preview'); assert.deepEqual(body.access.timeframes, ['1h']);
   assert.equal(body.strategy.version, 'sentinel-2026-12-ema-bb-macd-v1'); assert.equal(body.billingConnected, false);
 });
@@ -94,7 +94,7 @@ test('dev sign-in: foreign origin refused; owner bootstraps once and gets staff 
   const rt = await json('/api/runtime', { headers: { cookie } });
   assert.equal(rt.body.access.source, 'staff'); assert.equal(rt.body.access.role, 'owner'); assert.equal(rt.body.access.timeframes.length, 9);
   const admin = await json('/api/admin', { headers: { cookie } });
-  assert.equal(admin.status, 200); assert.equal(admin.body.actor.role, 'owner'); assert.equal(admin.body.markets.length, 27);
+  assert.equal(admin.status, 200); assert.equal(admin.body.actor.role, 'owner'); assert.equal(admin.body.markets.length, 28);
   for (const page of ['/admin', '/account']) {
     const r = await fetch(ORIGIN + page, { headers: { cookie } }); const html = await r.text();
     assert.equal(r.status, 200, `${page} rendered ${r.status}`); assert.doesNotMatch(html, LEAK); assert.match(html, page === '/admin' ? /Control room|Overview/i : /owner@example\.test/);

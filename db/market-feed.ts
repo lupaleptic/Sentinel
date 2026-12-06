@@ -67,7 +67,7 @@ export async function checkFuturesConnection() {
   if (now - connectionCheckAt < 3600000) return;
   connectionCheckAt = now;
   const db = await getRawDb();
-  for (const [symbol, interval] of [['BTCUSDT','1h'],['BTCUSDT','8h'],['BTCUSDT','3d'],['BTCUSDT','1d'],['SAGAUSDT','1h'],['TONUSDT','1h'],['THEUSDT','1h']]) {
+  for (const [symbol, interval] of [['BTCUSDT','1h'],['BTCUSDT','8h'],['BTCUSDT','3d'],['BTCUSDT','1d'],['SAGAUSDT','1h'],['TONUSDT','1h'],['THEUSDT','1h'],['RIVERUSDT','1h']]) {
     const provider = `mexc-futures-check:${symbol}:${interval}`;
     await db.prepare('INSERT INTO sentinel_provider_health (provider) VALUES (?) ON CONFLICT DO NOTHING').bind(provider).run();
     const claim = await db.prepare('UPDATE sentinel_provider_health SET probe_until=? WHERE provider=? AND checked_at<? AND probe_until<=? RETURNING provider')

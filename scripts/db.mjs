@@ -28,7 +28,7 @@ if (cmd === 'init') {
   const live = db.prepare("SELECT live_version FROM sentinel_state WHERE id='global'").get()?.live_version;
   const plans = db.prepare('SELECT id FROM sentinel_plans ORDER BY id').all().map((r) => r.id).join(',');
   const ok = JSON.stringify(markets) === JSON.stringify(expected) && live === 'sentinel-2026-12-ema-bb-macd-v1' && plans === 'Plus,Pro,Starter';
-  console.log(`${ok ? 'OK' : 'MISMATCH'}: ${names.length} tables; ${markets.length} markets (${markets.includes('SAGAUSDT') && markets.includes('THEUSDT') ? 'SAGA+THE present' : 'SAGA/THE missing'}); plans ${plans}; live ${live}`);
+  console.log(`${ok ? 'OK' : 'MISMATCH'}: ${names.length} tables; ${markets.length} markets (${markets.includes('SAGAUSDT') && markets.includes('THEUSDT') && markets.includes('RIVERUSDT') ? 'SAGA+THE+RIVER present' : 'SAGA/THE/RIVER missing'}); plans ${plans}; live ${live}`);
   process.exit(ok ? 0 : 1);
 } else {
   console.error('Usage: node scripts/db.mjs init|verify'); process.exit(2);

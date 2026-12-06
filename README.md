@@ -47,7 +47,7 @@ A browser-only edition for static hosting, published at https://lupaleptic.githu
 npm run build:pages     # writes out/ for the /Sentinel path; BASE_PATH= npm run build:pages for a domain root
 ```
 
-* Same dashboard, trend rule, momentum, chart and share card. All 27 markets and every timeframe are open.
+* Same dashboard, trend rule, momentum, chart and share card. All 28 markets and every timeframe are open.
 * No server: each visitor's browser reads public futures candles from an exchange that allows browser access (`lib/gate-feed.ts`; the server's feed does not allow it) and runs the same validation and trend engine. Readings are rebuilt from completed candles and labelled recovered; history is not shared between visitors.
 * Not included: sign-in, plans and billing, admin, shared history and Social Pulse.
 * `.github/workflows/pages.yml` rebuilds and publishes it on every push to `main`. One-time setup: repository **Settings → Pages → Source: GitHub Actions**.
@@ -57,7 +57,7 @@ npm run build:pages     # writes out/ for the /Sentinel path; BASE_PATH= npm run
 
 ```bash
 npm test            # logic tests (engine vs an independent reference of the rule, momentum, storage, access…) + HTTP smoke tests against the built app (run `npm run build` first)
-npm run db:verify   # 14 tables, 27 markets in order (incl. SAGA, THE), 3 plans, live sentinel-2026-12-ema-bb-macd-v1
+npm run db:verify   # 14 tables, 28 markets in order (incl. SAGA, THE, RIVER), 3 plans, live sentinel-2026-12-ema-bb-macd-v1
 npm run typecheck
 npm run lint        # no errors or warnings
 ```

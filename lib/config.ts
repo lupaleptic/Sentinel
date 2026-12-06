@@ -37,6 +37,7 @@ export const PAIRS = [
   { symbol: "DOGSUSDT", name: "Dogs", ticker: "DOGS" },
   { symbol: "SAGAUSDT", name: "Saga", ticker: "SAGA" },
   { symbol: "THEUSDT", name: "THENA", ticker: "THE" },
+  { symbol: "RIVERUSDT", name: "River", ticker: "RIVER" },
 ];
 
 // Largest first. Higher timeframes are in every plan; the lower ones, for
@@ -74,6 +75,7 @@ export const SOCIAL_TOPICS: Record<string, string> = {
   DOGS: "dogs",
   SAGA: "saga",
   THE: "thena",
+  RIVER: "river",
 };
 export const TF_LABEL: Record<Timeframe, string> = {
   "3d": "3D",

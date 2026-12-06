@@ -69,9 +69,9 @@ Momentum shows how the **smaller** timeframes line up with the selected one. It 
 | Guest | — | first market (BTC) | 1h | no |
 | Starter (7-day trial on first sign-in) | $10/mo | 5 | 3d 1d 8h 4h 1h | no |
 | Plus | $49/mo | 20 | all | no |
-| Pro | $79/mo | all 27 | all | yes |
+| Pro | $79/mo | all 28 | all | yes |
 
-- **Markets:** 27 USDT perpetuals, listed in `lib/config.ts`.
+- **Markets:** 28 USDT perpetuals, listed in `lib/config.ts`.
 - **Owner:** the verified email in `SENTINEL_OWNER_EMAIL` becomes owner on first sign-in.
 - **Billing:** Stripe, optional.
 
